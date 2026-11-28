@@ -20,7 +20,8 @@ Style later: [Keep a Changelog](https://keepachangelog.com/).
 ## 2026-11-28 — Show Insights details in readable tables
 
 - Reach KPI details open in a wide dialog with cell totals and member rows sorted alphabetically by cell and member.
-- In Events attended by cell, double-click a count to open a dialog with that cell’s events and attendees for the matching time bucket. Keyboard and touch activation open the same details. Small-cell suppression remains in place.
+- In Events attended by cell, one click opens a dialog with the cell name, its events and attendees for the matching time bucket. Small-cell suppression remains in place.
+- Published events details now start with a cell table; clicking a cell’s booking count opens a pop-up with the member breakdown instead of showing “All members” inline.
 
 ## 2026-11-28 — Insights drilldowns, login history and import history
 

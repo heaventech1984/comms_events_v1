@@ -262,6 +262,7 @@ export function KpiStrip({
     stars: number;
   } & { details: Record<string, { cells: { label: string; value: string }[]; members: { label: string; cell: string; value: string }[] }> }) {
   const [activeDetail, setActiveDetail] = useState<string | null>(null);
+  const [activeCell, setActiveCell] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -317,7 +318,7 @@ export function KpiStrip({
               <li key={label} className="kpi-tile">
                 <p className="kpi-label">{label}</p>
                 <p className="kpi-value">{value}</p>
-                {details[label] ? <button type="button" className="kpi-detail-button" onClick={() => setActiveDetail(label)}>View details</button> : null}
+                {details[label] ? <button type="button" className="kpi-detail-button" onClick={() => { setActiveCell(null); setActiveDetail(label); }}>View details</button> : null}
                 {label === "Average fill" ? (
                   <p className="muted kpi-tile-hint">
                     Bookings ÷ capacity, averaged over events with a cap.
@@ -332,18 +333,45 @@ export function KpiStrip({
         ref={dialogRef}
         className="insights-detail-dialog"
         aria-labelledby="insights-kpi-detail-title"
-        onClose={() => setActiveDetail(null)}
+        onClose={() => { setActiveDetail(null); setActiveCell(null); }}
       >
         {activeDetail ? <>
           <header className="insights-detail-header">
             <div>
-              <h2 id="insights-kpi-detail-title">{activeDetail}</h2>
-              <p className="muted">Cell and member breakdown for the selected period.</p>
+              <h2 id="insights-kpi-detail-title">{activeCell ? `${activeDetail} · ${activeCell}` : activeDetail}</h2>
+              <p className="muted">{activeDetail === "Published events"
+                ? activeCell ? "Members in this cell who booked these events." : "Member bookings for published events, grouped by cell. Select a value to see the members."
+                : "Cell and member breakdown for the selected period."}</p>
             </div>
-            <button type="button" className="secondary" onClick={() => setActiveDetail(null)}>Close</button>
+            <div className="actions">
+              {activeDetail === "Published events" && activeCell ? <button type="button" className="secondary" onClick={() => setActiveCell(null)}>Back to cells</button> : null}
+              <button type="button" className="secondary" onClick={() => { setActiveDetail(null); setActiveCell(null); }}>Close</button>
+            </div>
           </header>
           {(() => {
             const detail = details[activeDetail];
+            if (activeDetail === "Published events") {
+              if (activeCell) {
+                const members = detail.members.filter((row) => row.cell === activeCell);
+                return members.length ? <div className="table-wrap insights-detail-table-wrap">
+                  <table className="data insights-detail-table">
+                    <thead><tr><th>Cell</th><th>Member</th><th>Bookings</th></tr></thead>
+                    <tbody>{members.map((row, index) => <tr key={`${row.cell}-${row.label}-${index}`}>
+                      <td data-label="Cell">{row.cell}</td><td data-label="Member">{row.label}</td><td data-label="Bookings">{row.value}</td>
+                    </tr>)}</tbody>
+                  </table>
+                </div> : <p className="muted">No member bookings are recorded for this cell in the selected period.</p>;
+              }
+              return detail.cells.length ? <div className="table-wrap insights-detail-table-wrap">
+                <table className="data insights-detail-table">
+                  <thead><tr><th>Cell</th><th>Member bookings</th></tr></thead>
+                  <tbody>{detail.cells.map((row) => <tr key={row.label}>
+                    <td data-label="Cell">{row.label}</td>
+                    <td data-label="Member bookings"><button type="button" className="cell-heat-trigger" aria-label={`View ${row.value} member bookings for ${row.label}`} onClick={() => setActiveCell(row.label)}>{row.value}</button></td>
+                  </tr>)}</tbody>
+                </table>
+              </div> : <p className="muted">There are no cell details for published events in the selected period.</p>;
+            }
             const rows = [
               ...detail.cells.map((row) => ({ cell: row.label, member: "All members", measure: "Cell total", value: row.value })),
               ...detail.members.map((row) => ({ cell: row.cell, member: row.label, measure: "Member detail", value: row.value }))
@@ -379,7 +407,6 @@ export function CellHeatTable({
 }) {
   const [selected, setSelected] = useState<{ cell: string; period: string; events: CellAttendanceDetail[] } | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const pointerType = useRef<string | null>(null);
   useEffect(() => {
     const dialog = dialogRef.current;
     if (selected && dialog && !dialog.open) dialog.showModal();
@@ -404,21 +431,15 @@ export function CellHeatTable({
                   type="button"
                   className="cell-heat-trigger"
                   aria-label={`View ${count} attended events for ${row.label}, ${column.label}`}
-                  title="Double-click to view events and attendees"
-                  onPointerDown={(event) => { pointerType.current = event.pointerType; }}
-                  onClick={(event) => {
-                    if (event.detail === 0 || pointerType.current === "touch" || pointerType.current === "pen") {
-                      setSelected({ cell: row.label, period: column.label, events });
-                    }
-                  }}
-                  onDoubleClick={() => setSelected({ cell: row.label, period: column.label, events })}
+                  title="Click to view events and attendees"
+                  onClick={() => setSelected({ cell: row.label, period: column.label, events })}
                 >{count}</button>
               </td>;
             })}
         </tr>)}</tbody>
       </table>
     </div>
-    <p className="muted">Pale means fewer. Berry means more. The fullest square is {table.max}. Double-click a count to see its events and attendees.</p>
+    <p className="muted">Pale means fewer. Berry means more. The fullest square is {table.max}. Click a count to see its events and attendees.</p>
     <dialog ref={dialogRef} className="insights-detail-dialog" aria-labelledby="cell-attendance-dialog-title" onClose={() => setSelected(null)}>
       {selected ? <>
         <header className="insights-detail-header">
