@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { pctLabel } from "@/lib/insights/aggregate";
 import type { HeatCell, NamedCount, WeekPoint } from "@/lib/insights/types";
 
@@ -261,6 +261,14 @@ export function KpiStrip({
     delegateShare: number | null;
     stars: number;
   } & { details: Record<string, { cells: { label: string; value: string }[]; members: { label: string; cell: string; value: string }[] }> }) {
+  const [activeDetail, setActiveDetail] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (activeDetail && dialog && !dialog.open) dialog.showModal();
+    else if (!activeDetail && dialog?.open) dialog.close();
+  }, [activeDetail]);
+
   const groups: {
     title: string;
     hint: string;
@@ -309,13 +317,7 @@ export function KpiStrip({
               <li key={label} className="kpi-tile">
                 <p className="kpi-label">{label}</p>
                 <p className="kpi-value">{value}</p>
-                {details[label] ? <details className="kpi-details">
-                  <summary>Cell and member details</summary>
-                  <h3>By cell</h3>
-                  {details[label].cells.length ? <ul>{details[label].cells.map((row) => <li key={row.label}>{row.label}: {row.value}</li>)}</ul> : <p className="muted">No cell detail.</p>}
-                  <h3>By member</h3>
-                  {details[label].members.length ? <ul>{details[label].members.map((row) => <li key={`${row.label}-${row.cell}`}>{row.label} <span className="muted">· {row.cell}</span>: {row.value}</li>)}</ul> : <p className="muted">No member detail.</p>}
-                </details> : null}
+                {details[label] ? <button type="button" className="kpi-detail-button" onClick={() => setActiveDetail(label)}>View details</button> : null}
                 {label === "Average fill" ? (
                   <p className="muted kpi-tile-hint">
                     Bookings ÷ capacity, averaged over events with a cap.
@@ -326,6 +328,114 @@ export function KpiStrip({
           </ul>
         </section>
       ))}
+      <dialog
+        ref={dialogRef}
+        className="insights-detail-dialog"
+        aria-labelledby="insights-kpi-detail-title"
+        onClose={() => setActiveDetail(null)}
+      >
+        {activeDetail ? <>
+          <header className="insights-detail-header">
+            <div>
+              <h2 id="insights-kpi-detail-title">{activeDetail}</h2>
+              <p className="muted">Cell and member breakdown for the selected period.</p>
+            </div>
+            <button type="button" className="secondary" onClick={() => setActiveDetail(null)}>Close</button>
+          </header>
+          {(() => {
+            const detail = details[activeDetail];
+            const rows = [
+              ...detail.cells.map((row) => ({ cell: row.label, member: "All members", measure: "Cell total", value: row.value })),
+              ...detail.members.map((row) => ({ cell: row.cell, member: row.label, measure: "Member detail", value: row.value }))
+            ].sort((a, b) => a.cell.localeCompare(b.cell) || (a.member === "All members" ? -1 : b.member === "All members" ? 1 : a.member.localeCompare(b.member)));
+            return rows.length ? <div className="table-wrap insights-detail-table-wrap">
+              <table className="data insights-detail-table">
+                <thead><tr><th>Cell</th><th>Member</th><th>Measure</th><th>Value</th></tr></thead>
+                <tbody>{rows.map((row, index) => <tr key={`${row.cell}-${row.member}-${index}`}>
+                  <td data-label="Cell">{row.cell}</td><td data-label="Member">{row.member}</td><td data-label="Measure">{row.measure}</td><td data-label="Value">{row.value}</td>
+                </tr>)}</tbody>
+              </table>
+            </div> : <p className="muted">There are no details for this KPI in the selected period.</p>;
+          })()}
+        </> : null}
+      </dialog>
     </div>
   );
+}
+
+export type CellAttendanceDetail = {
+  id: string;
+  title: string;
+  startsAt: string;
+  people: { name: string }[];
+};
+
+export function CellHeatTable({
+  table,
+  details
+}: {
+  table: { columns: { key: string; label: string }[]; rows: { key: string; label: string; counts: number[]; total: number; suppressed: boolean }[]; max: number };
+  details: Record<string, CellAttendanceDetail[]>;
+}) {
+  const [selected, setSelected] = useState<{ cell: string; period: string; events: CellAttendanceDetail[] } | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const pointerType = useRef<string | null>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (selected && dialog && !dialog.open) dialog.showModal();
+    else if (!selected && dialog?.open) dialog.close();
+  }, [selected]);
+
+  if (!table.rows.length) return <p className="muted">No cells to show.</p>;
+  return <>
+    <div className="table-wrap">
+      <table className="cell-attendance">
+        <thead><tr><th>Cell</th>{table.columns.map((column) => <th key={column.key}>{column.label}</th>)}</tr></thead>
+        <tbody>{table.rows.map((row) => <tr key={row.key}>
+          <th scope="row">{row.suppressed ? `${row.label} (fewer than 3 people)` : row.label}</th>
+          {row.suppressed
+            ? <td className="muted" colSpan={table.columns.length}>fewer than 3</td>
+            : row.counts.map((count, index) => {
+              const column = table.columns[index];
+              const strength = table.max > 0 ? count / table.max : 0;
+              const events = details[`${row.key}|${column.key}`] ?? [];
+              return <td key={column.key} className="cell-heat" style={{ background: `rgba(168, 67, 77, ${0.08 + strength * 0.8})`, color: strength >= 0.55 ? "#fff" : undefined }}>
+                <button
+                  type="button"
+                  className="cell-heat-trigger"
+                  aria-label={`View ${count} attended events for ${row.label}, ${column.label}`}
+                  title="Double-click to view events and attendees"
+                  onPointerDown={(event) => { pointerType.current = event.pointerType; }}
+                  onClick={(event) => {
+                    if (event.detail === 0 || pointerType.current === "touch" || pointerType.current === "pen") {
+                      setSelected({ cell: row.label, period: column.label, events });
+                    }
+                  }}
+                  onDoubleClick={() => setSelected({ cell: row.label, period: column.label, events })}
+                >{count}</button>
+              </td>;
+            })}
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <p className="muted">Pale means fewer. Berry means more. The fullest square is {table.max}. Double-click a count to see its events and attendees.</p>
+    <dialog ref={dialogRef} className="insights-detail-dialog" aria-labelledby="cell-attendance-dialog-title" onClose={() => setSelected(null)}>
+      {selected ? <>
+        <header className="insights-detail-header">
+          <div><h2 id="cell-attendance-dialog-title">{selected.cell} · {selected.period}</h2><p className="muted">Events attended by this cell in this time band.</p></div>
+          <button type="button" className="secondary" onClick={() => setSelected(null)}>Close</button>
+        </header>
+        {selected.events.length ? <div className="table-wrap insights-detail-table-wrap">
+          <table className="data insights-detail-table">
+            <thead><tr><th>Event</th><th>Date and time</th><th>Members who attended</th></tr></thead>
+            <tbody>{selected.events.map((event) => <tr key={event.id}>
+              <td data-label="Event">{event.title}</td>
+              <td data-label="Date and time">{new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/London" }).format(new Date(event.startsAt))}</td>
+              <td data-label="Members who attended">{event.people.map((person) => person.name).sort((a, b) => a.localeCompare(b)).join(", ")}</td>
+            </tr>)}</tbody>
+          </table>
+        </div> : <p className="muted">No attendees are recorded for this cell and time band.</p>}
+      </> : null}
+    </dialog>
+  </>;
 }

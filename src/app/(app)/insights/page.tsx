@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Fragment } from "react";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
@@ -17,6 +16,7 @@ import {
 import { FEEDBACK_RATINGS } from "@/lib/constants";
 import {
   ChartCard,
+  CellHeatTable,
   FunnelList,
   Heatmap,
   KpiStrip,
@@ -26,7 +26,7 @@ import {
 } from "@/components/insights/Charts";
 import { ExportShare } from "@/components/insights/ExportShare";
 import { formatDate, formatDateTimeRange, londonDate } from "@/lib/time";
-import { addDaysKey, dayKeyOf, formatDayKey, formatDayLabel } from "@/lib/calendar";
+import { addDaysKey, dayKeyOf, formatDayKey, formatDayLabel, mondayOf } from "@/lib/calendar";
 
 export default async function InsightsPage({
   searchParams
@@ -108,7 +108,7 @@ export default async function InsightsPage({
   const cellFrom = londonDate(cellStartKey.year, cellStartKey.month, cellStartKey.day, 0, 0);
   const cellTo = londonDate(cellEndKey.year, cellEndKey.month, cellEndKey.day, 0, 0);
   const eventById = new Map(raw.events.map((event) => [event.id, event]));
-  const cellAttendanceDetails = new Map<string, { title: string; startsAt: Date; people: { name: string; cell: string }[] }[]>();
+  const cellAttendanceDetails: Record<string, { id: string; title: string; startsAt: string; people: { name: string }[] }[]> = {};
   for (const booking of raw.bookings) {
     if (booking.attendance !== "ATTENDED") continue;
     const event = eventById.get(booking.eventId);
@@ -121,16 +121,23 @@ export default async function InsightsPage({
       (filters.format === "online" && !event.online) ||
       (filters.format === "inperson" && event.online)
     ) continue;
-    const rows = cellAttendanceDetails.get(booking.userCellId ?? "none") ?? [];
-    let item = rows.find((row) => row.title === event.title && row.startsAt.getTime() === event.startsAt.getTime());
+    const day = dayKeyOf(event.startsAt);
+    const bucket = cellDays === 7
+      ? formatDayKey(day)
+      : cellDays === 30
+        ? formatDayKey(mondayOf(day))
+        : `${day.year}-${String(day.month).padStart(2, "0")}`;
+    const detailKey = `${booking.userCellId ?? "none"}|${bucket}`;
+    const rows = cellAttendanceDetails[detailKey] ?? [];
+    let item = rows.find((row) => row.id === event.id);
     if (!item) {
-      item = { title: event.title, startsAt: event.startsAt, people: [] };
+      item = { id: event.id, title: event.title, startsAt: event.startsAt.toISOString(), people: [] };
       rows.push(item);
     }
-    item.people.push({ name: booking.userName ?? booking.userId, cell: booking.cellName });
-    cellAttendanceDetails.set(booking.userCellId ?? "none", rows);
+    item.people.push({ name: booking.userName ?? booking.userId });
+    cellAttendanceDetails[detailKey] = rows;
   }
-  for (const rows of cellAttendanceDetails.values()) rows.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  for (const rows of Object.values(cellAttendanceDetails)) rows.sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.title.localeCompare(b.title));
   const data = aggregateInsights(raw, filters, scope);
   const kpiNumbers = kpisForRecentDays(raw, filters, kpiDays, now);
   type KpiBreakdown = { cells: { label: string; value: string }[]; members: { label: string; cell: string; value: string }[] };
@@ -681,57 +688,4 @@ const INSIGHT_TABS = [
 function parseInsightsTab(value: string | undefined): (typeof INSIGHT_TABS)[number]["id"] {
   if (INSIGHT_TABS.some((item) => item.id === value)) return value as (typeof INSIGHT_TABS)[number]["id"];
   return "people";
-}
-
-function CellHeatTable({
-  table,
-  details
-}: {
-  table: ReturnType<typeof cellAttendanceTable>;
-  details: Map<string, { title: string; startsAt: Date; people: { name: string; cell: string }[] }[]>;
-}) {
-  if (!table.rows.length) return <p className="muted">No cells to show.</p>;
-  return (
-    <>
-      <div className="table-wrap">
-        <table className="cell-attendance">
-          <thead>
-            <tr>
-              <th>Cell</th>
-              {table.columns.map((column) => (
-                <th key={column.key}>{column.label}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {table.rows.map((row) => {
-              const events = details.get(row.key) ?? [];
-              return <Fragment key={row.key}>
-                <tr>
-                  <th scope="row">{row.suppressed ? `${row.label} (fewer than 3 people)` : row.label}</th>
-                  {row.suppressed ? (
-                    <td className="muted" colSpan={table.columns.length}>fewer than 3</td>
-                  ) : (
-                    row.counts.map((count, index) => {
-                      const strength = table.max > 0 ? count / table.max : 0;
-                      return <td key={table.columns[index].key} className="cell-heat" style={{ background: `rgba(168, 67, 77, ${0.08 + strength * 0.8})`, color: strength >= 0.55 ? "#fff" : undefined }}>{count}</td>;
-                    })
-                  )}
-                </tr>
-                {!row.suppressed && events.length ? <tr><td colSpan={table.columns.length + 1}>
-                  <details><summary>Show attended events and members ({events.length})</summary>
-                    <ul>{events.map((event) => <li key={`${event.title}-${event.startsAt.toISOString()}`}>
-                      <strong>{event.title}</strong> <span className="muted">· {formatDate(event.startsAt)}</span>
-                      <ul>{[...new Map(event.people.map((person) => [person.name, person])).values()].sort((a, b) => a.name.localeCompare(b.name)).map((person) => <li key={person.name}>{person.name}</li>)}</ul>
-                    </li>)}</ul>
-                  </details>
-                </td></tr> : null}
-              </Fragment>;
-            })}
-          </tbody>
-        </table>
-      </div>
-      <p className="muted">Pale means fewer. Berry means more. The fullest square is {table.max}.</p>
-    </>
-  );
 }

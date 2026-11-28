@@ -312,8 +312,8 @@ describe("cellAttendanceTable", () => {
 
   it("counts a shared event once, one column per day, and hides a small cell", () => {
     const table = cellAttendanceTable(cellRaw, cellFilters, 7, [
-      { id: "north", name: "North" },
-      { id: "south", name: "South" }
+      { id: "south", name: "South" },
+      { id: "north", name: "North" }
     ], cellNow);
     expect(table.columns).toHaveLength(7);
     expect(table.columns[0].key).toBe("2026-11-19");
@@ -326,7 +326,7 @@ describe("cellAttendanceTable", () => {
     expect(south?.suppressed).toBe(true);
     expect(south?.counts.every((count) => count === 0)).toBe(true);
     expect(table.max).toBe(1);
-    expect(table.rows[0].key).toBe("north");
+    expect(table.rows.map((row) => row.key)).toEqual(["north", "south"]);
   });
 
   it("groups past 30 days into Monday weeks and past 90 into months", () => {
