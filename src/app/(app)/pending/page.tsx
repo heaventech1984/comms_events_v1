@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { CategoryThumb } from "@/components/CategoryThumb";
 import { PendingScrollMemory } from "@/components/PendingScrollMemory";
 import { Chip } from "@/components/calendar/FilterBar";
+import { FilterDisclosure } from "@/components/calendar/FilterDisclosure";
 import { PendingReviewBoard, type PendingDayGroup } from "@/components/PendingReviewBoard";
 import { requireUser } from "@/lib/auth";
 import { dayKeyOf, formatDayKey } from "@/lib/calendar";
@@ -113,7 +114,7 @@ export default async function PendingPage({
               </Chip>
             ))}
           </div>
-          <div className="filters" role="group" aria-label="Event type">
+          <FilterDisclosure label="Categories" summary={filters.types.length ? `${filters.types.length} selected` : "All"}>
             <Chip href={pendingHref(filters, { types: [] })} current={filters.types.length === 0}>
               All types
             </Chip>
@@ -132,8 +133,8 @@ export default async function PendingPage({
                 </Chip>
               );
             })}
-          </div>
-          <div className="filters" role="group" aria-label="Tags">
+          </FilterDisclosure>
+          <FilterDisclosure label="Tags" summary={filters.tags.length ? `${filters.tags.length} selected` : "All"}>
             <Chip href={pendingHref(filters, { tags: [] })} current={filters.tags.length === 0}>
               All tags
             </Chip>
@@ -145,7 +146,7 @@ export default async function PendingPage({
                 </Chip>
               );
             })}
-          </div>
+          </FilterDisclosure>
           <div className="filters" role="group" aria-label="Type review">
             <Chip href={pendingHref(filters, { needsTypeOnly: false })} current={!filters.needsTypeOnly}>
               All ({inDates.length})

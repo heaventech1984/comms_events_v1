@@ -339,38 +339,43 @@ export function KpiStrip({
           <header className="insights-detail-header">
             <div>
               <h2 id="insights-kpi-detail-title">{activeCell ? `${activeDetail} · ${activeCell}` : activeDetail}</h2>
-              <p className="muted">{activeDetail === "Published events"
-                ? activeCell ? "Members in this cell who booked these events." : "Member bookings for published events, grouped by cell. Select a value to see the members."
-                : "Cell and member breakdown for the selected period."}</p>
+              <p className="muted">{activeCell
+                ? `Member details for ${activeCell} in the selected period.`
+                : "Cell totals for the selected period. Select a value to see the members."}</p>
             </div>
             <div className="actions">
-              {activeDetail === "Published events" && activeCell ? <button type="button" className="secondary" onClick={() => setActiveCell(null)}>Back to cells</button> : null}
+              {activeCell ? <button type="button" className="secondary" onClick={() => setActiveCell(null)}>Back to cells</button> : null}
               <button type="button" className="secondary" onClick={() => { setActiveDetail(null); setActiveCell(null); }}>Close</button>
             </div>
           </header>
           {(() => {
             const detail = details[activeDetail];
-            if (activeDetail === "Published events") {
+            const reachMetrics = ["Published events", "Attend clicks", "Members logged in", "Members logged in %", "Stars"];
+            if (reachMetrics.includes(activeDetail)) {
               if (activeCell) {
                 const members = detail.members.filter((row) => row.cell === activeCell);
+                const measure = activeDetail === "Published events" || activeDetail === "Attend clicks"
+                  ? "Bookings"
+                  : activeDetail === "Stars" ? "Stars" : "Detail";
                 return members.length ? <div className="table-wrap insights-detail-table-wrap">
                   <table className="data insights-detail-table">
-                    <thead><tr><th>Cell</th><th>Member</th><th>Bookings</th></tr></thead>
+                    <thead><tr><th>Member</th><th>{measure}</th></tr></thead>
                     <tbody>{members.map((row, index) => <tr key={`${row.cell}-${row.label}-${index}`}>
-                      <td data-label="Cell">{row.cell}</td><td data-label="Member">{row.label}</td><td data-label="Bookings">{row.value}</td>
+                      <td data-label="Member">{row.label}</td><td data-label={measure}>{row.value}</td>
                     </tr>)}</tbody>
                   </table>
-                </div> : <p className="muted">No member bookings are recorded for this cell in the selected period.</p>;
+                </div> : <p className="muted">No member details are recorded for this cell in the selected period.</p>;
               }
+              const countLabel = activeDetail === "Published events" ? "Member bookings" : activeDetail === "Stars" ? "Stars" : activeDetail.includes("logged in") ? "Members" : "Count";
               return detail.cells.length ? <div className="table-wrap insights-detail-table-wrap">
                 <table className="data insights-detail-table">
-                  <thead><tr><th>Cell</th><th>Member bookings</th></tr></thead>
+                  <thead><tr><th>Cell</th><th>{countLabel}</th></tr></thead>
                   <tbody>{detail.cells.map((row) => <tr key={row.label}>
                     <td data-label="Cell">{row.label}</td>
-                    <td data-label="Member bookings"><button type="button" className="cell-heat-trigger" aria-label={`View ${row.value} member bookings for ${row.label}`} onClick={() => setActiveCell(row.label)}>{row.value}</button></td>
+                    <td data-label={countLabel}><button type="button" className="cell-heat-trigger" aria-label={`View ${row.value} ${activeDetail} details for ${row.label}`} onClick={() => setActiveCell(row.label)}>{row.value}</button></td>
                   </tr>)}</tbody>
                 </table>
-              </div> : <p className="muted">There are no cell details for published events in the selected period.</p>;
+              </div> : <p className="muted">There are no cell details for this KPI in the selected period.</p>;
             }
             const rows = [
               ...detail.cells.map((row) => ({ cell: row.label, member: "All members", measure: "Cell total", value: row.value })),

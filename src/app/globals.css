@@ -374,6 +374,28 @@ h3 { font-size: 1.15rem; margin: 0 0 var(--space-2); }
   display: grid;
   gap: var(--space-2);
 }
+.filter-disclosure {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+}
+.filter-disclosure-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.filter-disclosure-state {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+.filter-disclosure > .filters { margin-top: var(--space-2); }
+.filter-disclosure-summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .calendar-stage .calendar-nav {
   margin-bottom: 0;
   padding-top: var(--space-3);
@@ -2951,6 +2973,8 @@ button.linkish {
   font-weight: 700;
   letter-spacing: -0.02em;
 }
+.feedback-when { margin: calc(-1 * var(--space-2)) 0 var(--space-3); font-size: 0.9rem; color: var(--ink-soft); }
+.event-feedback-followup { scroll-margin-block: 1.5rem; }
 .feedback-moods {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

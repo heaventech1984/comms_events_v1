@@ -7,7 +7,7 @@ import { eventsNeedingFeedback } from "@/lib/feedback";
 import { prisma } from "@/lib/db";
 import { formatWhereLine } from "@/lib/place";
 import { loadRecommendations } from "@/lib/recommend";
-import { formatDateTime, formatTime, londonDate } from "@/lib/time";
+import { formatDateTime, formatDateTimeRange, formatTime, londonDate } from "@/lib/time";
 
 /** Signed-in Home — Apple-like calm: brand first, then one job per band. */
 export async function HomeDashboard({ userId }: { userId: string }) {
@@ -232,7 +232,7 @@ export async function HomeDashboard({ userId }: { userId: string }) {
           {needingFeedback.length ? (
             <div className="home-feedback-list" data-testid="home-feedback">
               {needingFeedback.map((b) => (
-                <EventFeedbackBox key={b.id} eventId={b.event.id} eventTitle={b.event.title} />
+                <EventFeedbackBox key={b.id} eventId={b.event.id} eventTitle={b.event.title} eventWhen={formatDateTimeRange(b.event.startsAt, b.event.endsAt)} />
               ))}
             </div>
           ) : null}

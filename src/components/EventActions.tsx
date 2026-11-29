@@ -1,17 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { StatusBanner } from "./StatusBanner";
 import { useConfirm } from "./ConfirmDialog";
 import { requestJson } from "@/lib/fetch-json";
 import { eventEditFromCalendarHref } from "@/lib/calendar";
+import { EventFeedbackBox } from "./EventFeedbackBox";
 
 export function EventActions({
   eventId,
   seriesId,
   eventStatus,
+  eventTitle,
+  eventWhen,
   returnTo,
   booked,
   full,
@@ -22,11 +25,14 @@ export function EventActions({
   myBookingId,
   canSayWent,
   canSayMissed,
-  past
+  past,
+  showFeedback
 }: {
   eventId: string;
   seriesId?: string | null;
   eventStatus?: string;
+  eventTitle: string;
+  eventWhen: string;
   returnTo: string;
   booked: boolean;
   full: boolean;
@@ -38,13 +44,24 @@ export function EventActions({
   canSayWent?: boolean;
   canSayMissed?: boolean;
   past?: boolean;
+  showFeedback?: boolean;
 }) {
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
   const [kind, setKind] = useState<"info" | "error">("info");
   const [star, setStar] = useState(starred);
   const [busy, setBusy] = useState(false);
+  const [feedbackPending, setFeedbackPending] = useState(Boolean(showFeedback));
+  const [focusFeedback, setFocusFeedback] = useState(false);
+  const feedbackRef = useRef<HTMLDivElement>(null);
   const [dialog, confirm] = useConfirm();
+
+  useEffect(() => {
+    if (!focusFeedback || !feedbackRef.current) return;
+    feedbackRef.current.scrollIntoView({ block: "center" });
+    feedbackRef.current.querySelector<HTMLButtonElement>(".feedback-mood")?.focus();
+    setFocusFeedback(false);
+  }, [focusFeedback]);
 
   function show(text: string, nextKind: "info" | "error") {
     setKind(nextKind);
@@ -92,6 +109,8 @@ export function EventActions({
     setBusy(false);
     if (!result.ok) return show(result.error, "error");
     show("Marked as attended.", "info");
+    setFeedbackPending(true);
+    setFocusFeedback(true);
     router.refresh();
   }
 
@@ -171,6 +190,9 @@ export function EventActions({
         ) : null}
       </div>
       {dialog}
+      {feedbackPending ? <div ref={feedbackRef} className="event-feedback-followup" data-testid="event-feedback-followup">
+        <EventFeedbackBox eventId={eventId} eventTitle={eventTitle} eventWhen={eventWhen} />
+      </div> : null}
     </div>
   );
 }

@@ -6,7 +6,7 @@ A **changelog** is a dated notebook of “what we put on the noticeboard,” not
 
 | Where | What people open | Code |
 | --- | --- | --- |
-| Oracle (runs `experiment`) | https://132.145.68.166.sslip.io | Newest app change in this file: *Show Insights details in readable tables* |
+| Oracle (runs `experiment`) | https://132.145.68.166.sslip.io | Newest app change in this file: *Reach drilldowns, collapsible filters and immediate event feedback* |
 | Railway (announced demo, auto-deploy paused) | https://commseventsv1-production.up.railway.app | Last Postgres build. It does not include the 28 Oct notes. |
 
 `package.json` stays `1.0.0` until a numbered church release.
@@ -14,6 +14,14 @@ A **changelog** is a dated notebook of “what we put on the noticeboard,” not
 Git history is the source of truth. Smoke checklists live in [`REVIEW.md`](REVIEW.md). Sign-off stays blank in [`FUNCTIONAL.md`](FUNCTIONAL.md) until An, Becca and Guillaume choose to sign.
 
 Style later: [Keep a Changelog](https://keepachangelog.com/).
+
+---
+
+## 2026-11-29 — Reach drilldowns, collapsible filters and immediate event feedback
+
+- Every Reach card opens a cell table, and clicking a cell count shows its member details without repeating the cell column.
+- Calendar and Pending category and tag filters can be expanded or collapsed; the collapsed heading shows how many filters are selected.
+- Clicking “I went” on a past event immediately opens feedback and focuses the prompt. Feedback cards show the event date and time.
 
 ---
 

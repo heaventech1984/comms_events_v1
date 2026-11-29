@@ -3,7 +3,6 @@ import Link from "next/link";
 import { CategoryThumb } from "@/components/CategoryThumb";
 import { BookCellMembers } from "@/components/BookCellMembers";
 import { EventActions, RemoveAttendeeButton } from "@/components/EventActions";
-import { EventFeedbackBox } from "@/components/EventFeedbackBox";
 import { EventMap } from "@/components/EventMap";
 import { requireUser, canReview } from "@/lib/auth";
 import { canDelegateBooking } from "@/lib/policy";
@@ -141,6 +140,8 @@ export default async function EventPage({
           eventId={event.id}
           seriesId={event.seriesId}
           eventStatus={event.status}
+          eventTitle={event.title}
+          eventWhen={formatDateTimeRange(event.startsAt, event.endsAt)}
           returnTo={backHref}
           booked={!!myBooking}
           full={full && !myBooking}
@@ -152,6 +153,7 @@ export default async function EventPage({
           canSayWent={canSayWent}
           canSayMissed={canSayMissed}
           past={finished}
+          showFeedback={showFeedback}
         />
         {event.externalUrl ? (
           <p>
@@ -163,7 +165,6 @@ export default async function EventPage({
           </p>
         ) : null}
         {event.notes ? <p>{event.notes}</p> : null}
-        {showFeedback ? <EventFeedbackBox eventId={event.id} eventTitle={event.title} /> : null}
         {existingFeedback ? (
           <p className="muted" data-testid="event-feedback-saved">
             You already told us how this one felt.

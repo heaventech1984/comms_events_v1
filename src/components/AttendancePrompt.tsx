@@ -124,6 +124,7 @@ export function AttendancePrompt() {
                 <EventFeedbackBox
                   eventId={item.eventId}
                   eventTitle={item.title}
+                  eventWhen={item.when}
                   compact
                   onSaved={() => dropItem(item.id)}
                   onSkip={() => dropItem(item.id)}

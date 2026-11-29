@@ -1,0 +1,21 @@
+export function FilterDisclosure({
+  label,
+  summary,
+  children
+}: {
+  label: string;
+  summary: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <details className="filter-disclosure" open>
+      <summary className="filter-disclosure-summary">
+        <span>{label}</span>
+        <span className="filter-disclosure-state">{summary}</span>
+      </summary>
+      <div className="filters" role="group" aria-label={`${label} filters`}>
+        {children}
+      </div>
+    </details>
+  );
+}

@@ -15,12 +15,14 @@ const OPTIONS: { rating: FeedbackRating; label: string; hint: string }[] = [
 export function EventFeedbackBox({
   eventId,
   eventTitle,
+  eventWhen,
   compact = false,
   onSaved,
   onSkip
 }: {
   eventId: string;
   eventTitle: string;
+  eventWhen?: string;
   compact?: boolean;
   onSaved?: () => void;
   onSkip?: () => void;
@@ -62,6 +64,7 @@ export function EventFeedbackBox({
     <div className={`feedback-box${compact ? " feedback-box-compact" : ""}`} data-testid="event-feedback">
       <p className="feedback-kicker">How was it?</p>
       <p className="feedback-title">{eventTitle}</p>
+      {eventWhen ? <p className="feedback-when muted">{eventWhen}</p> : null}
       <div className="feedback-moods" role="group" aria-label="How the event felt">
         {OPTIONS.map((option) => {
           const on = rating === option.rating;

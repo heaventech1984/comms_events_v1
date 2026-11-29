@@ -3,6 +3,7 @@ import { CategoryThumb } from "@/components/CategoryThumb";
 import { calendarHref, toggleCategory, type CalendarState } from "@/lib/calendar";
 import { TAGS, tagChipLabel, type Category } from "@/lib/constants";
 import { toggleTag } from "@/lib/tags";
+import { FilterDisclosure } from "./FilterDisclosure";
 
 export function FilterBar({
   state,
@@ -17,7 +18,7 @@ export function FilterBar({
   const noTags = state.tags.length === 0;
   return (
     <div className="calendar-filters">
-      <div className="filters" role="group" aria-label="Category">
+      <FilterDisclosure label="Categories" summary={none ? "All" : `${state.categories.length} selected`}>
         <Chip href={calendarHref(state, { categories: [] })} current={none} pressed={none}>
           All categories
         </Chip>
@@ -36,8 +37,8 @@ export function FilterBar({
             </Chip>
           );
         })}
-      </div>
-      <div className="filters" role="group" aria-label="Tags">
+      </FilterDisclosure>
+      <FilterDisclosure label="Tags" summary={noTags ? "All" : `${state.tags.length} selected`}>
         <Chip href={calendarHref(state, { tags: [] })} current={noTags} pressed={noTags}>
           All tags
         </Chip>
@@ -49,7 +50,7 @@ export function FilterBar({
             </Chip>
           );
         })}
-      </div>
+      </FilterDisclosure>
     </div>
   );
 }
