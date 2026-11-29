@@ -19,7 +19,8 @@ Style later: [Keep a Changelog](https://keepachangelog.com/).
 
 ## 2026-11-29 — Reach drilldowns, collapsible filters and immediate event feedback
 
-- Every Reach card opens a cell table, and clicking a cell count shows its member details without repeating the cell column.
+- Every Reach card opens a cell table with a clickable total that opens all cell and member details. Clicking an individual cell count shows that cell’s member details without repeating the cell column.
+- Members logged in and their percentage now count all active roles, including admins and cell leaders, in both the total and drilldown.
 - Calendar and Pending category and tag filters can be expanded or collapsed; the collapsed heading shows how many filters are selected.
 - Clicking “I went” on a past event immediately opens feedback and focuses the prompt. Feedback cards show the event date and time.
 

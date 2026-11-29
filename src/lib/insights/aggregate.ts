@@ -245,14 +245,14 @@ export function kpisForRecentDays(raw: RawInsights, filters: InsightsFilters, da
   const stars = raw.stars.filter((s) => publishedIds.has(s.eventId)).length;
   const kpis = kpisFor(published, bookings, raw.members, stars, now);
   const since = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
-  const members = raw.members.filter((m) => m.active && (m.role ?? "member") === "member");
-  const loggedIn = members.filter((m) => m.lastLoginAt && m.lastLoginAt >= since && m.lastLoginAt <= now);
-  const memberTotal = members.length;
+  const activeAccounts = raw.members.filter((account) => account.active);
+  const loggedIn = activeAccounts.filter((account) => account.lastLoginAt && account.lastLoginAt >= since && account.lastLoginAt <= now);
+  const accountTotal = activeAccounts.length;
   return {
     ...kpis,
     activeMembers: loggedIn.length,
-    totalMembers: memberTotal,
-    activeMemberPercent: memberTotal ? Math.round((loggedIn.length / memberTotal) * 1000) / 1000 : null
+    totalMembers: accountTotal,
+    activeMemberPercent: accountTotal ? Math.round((loggedIn.length / accountTotal) * 1000) / 1000 : null
   };
 }
 

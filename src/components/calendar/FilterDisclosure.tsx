@@ -12,6 +12,7 @@ export function FilterDisclosure({
       <summary className="filter-disclosure-summary">
         <span>{label}</span>
         <span className="filter-disclosure-state">{summary}</span>
+        <span className="filter-disclosure-toggle" aria-hidden="true" />
       </summary>
       <div className="filters" role="group" aria-label={`${label} filters`}>
         {children}

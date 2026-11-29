@@ -169,20 +169,20 @@ export default async function InsightsPage({
   const attendeeRows = (rows: typeof raw.bookings) => detailFromBookings(rows);
   kpiDetails["Published events"] = detailFromBookings(kpiBookings, true);
   kpiDetails["Attend clicks"] = attendeeRows(kpiBookings);
-  const loggedInMembers = raw.members.filter((member) => member.active && (member.role ?? "member") === "member" && member.lastLoginAt && member.lastLoginAt >= kpiFrom && member.lastLoginAt <= now);
-  const loginBreakdown = (members: typeof loggedInMembers): KpiBreakdown => {
+  const loggedInAccounts = raw.members.filter((account) => account.active && account.lastLoginAt && account.lastLoginAt >= kpiFrom && account.lastLoginAt <= now);
+  const loginBreakdown = (accounts: typeof loggedInAccounts): KpiBreakdown => {
     const cells = new Map<string, number>();
-    for (const member of members) {
+    for (const member of accounts) {
       const cellName = member.cellName ?? "Unassigned";
       cells.set(cellName, (cells.get(cellName) ?? 0) + 1);
     }
     return {
       cells: [...cells].map(([label, count]) => ({ label, value: String(count) })).sort((a, b) => a.label.localeCompare(b.label)),
-      members: members.map((member) => ({ label: member.name ?? member.id, cell: member.cellName ?? "Unassigned", value: `last login ${member.lastLoginAt?.toLocaleDateString("en-GB", { timeZone: "Europe/London" }) ?? ""}` })).sort((a, b) => a.label.localeCompare(b.label))
+      members: accounts.map((account) => ({ label: account.name ?? account.id, cell: account.cellName ?? "Unassigned", value: `last login ${account.lastLoginAt?.toLocaleDateString("en-GB", { timeZone: "Europe/London" }) ?? ""}` })).sort((a, b) => a.label.localeCompare(b.label))
     };
   };
-  kpiDetails["Members logged in"] = loginBreakdown(loggedInMembers);
-  kpiDetails["Members logged in %"] = loginBreakdown(loggedInMembers);
+  kpiDetails["Members logged in"] = loginBreakdown(loggedInAccounts);
+  kpiDetails["Members logged in %"] = loginBreakdown(loggedInAccounts);
   const starRows = raw.stars.filter((star) => kpiEventIds.has(star.eventId));
   kpiDetails.Stars = {
     cells: [...starRows.reduce((map, star) => { const name = star.cellName ?? "Unassigned"; return map.set(name, (map.get(name) ?? 0) + 1); }, new Map<string, number>())].map(([label, count]) => ({ label, value: String(count) })).sort((a, b) => a.label.localeCompare(b.label)),

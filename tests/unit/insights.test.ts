@@ -146,11 +146,11 @@ describe("aggregateInsights", () => {
   });
 });
 
-describe("recent member reach", () => {
-  it("counts active member accounts with a login in the selected window", () => {
+describe("recent account reach", () => {
+  it("counts active accounts of every role with a login in the selected window", () => {
     const members = raw.members.map((member, index) => ({
       ...member,
-      role: index === 3 ? "admin" : "member",
+      role: index === 0 ? "admin" : index === 2 ? "cell leader" : "member",
       lastLoginAt: index === 0
         ? new Date("2026-10-19T10:00:00Z")
         : index === 1

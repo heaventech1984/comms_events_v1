@@ -263,6 +263,7 @@ export function KpiStrip({
   } & { details: Record<string, { cells: { label: string; value: string }[]; members: { label: string; cell: string; value: string }[] }> }) {
   const [activeDetail, setActiveDetail] = useState<string | null>(null);
   const [activeCell, setActiveCell] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -318,7 +319,7 @@ export function KpiStrip({
               <li key={label} className="kpi-tile">
                 <p className="kpi-label">{label}</p>
                 <p className="kpi-value">{value}</p>
-                {details[label] ? <button type="button" className="kpi-detail-button" onClick={() => { setActiveCell(null); setActiveDetail(label); }}>View details</button> : null}
+                {details[label] ? <button type="button" className="kpi-detail-button" onClick={() => { setActiveCell(null); setShowAll(false); setActiveDetail(label); }}>View details</button> : null}
                 {label === "Average fill" ? (
                   <p className="muted kpi-tile-hint">
                     Bookings ÷ capacity, averaged over events with a cap.
@@ -333,30 +334,48 @@ export function KpiStrip({
         ref={dialogRef}
         className="insights-detail-dialog"
         aria-labelledby="insights-kpi-detail-title"
-        onClose={() => { setActiveDetail(null); setActiveCell(null); }}
+        onClose={() => { setActiveDetail(null); setActiveCell(null); setShowAll(false); }}
       >
         {activeDetail ? <>
           <header className="insights-detail-header">
             <div>
-              <h2 id="insights-kpi-detail-title">{activeCell ? `${activeDetail} · ${activeCell}` : activeDetail}</h2>
+              <h2 id="insights-kpi-detail-title">{activeCell ? `${activeDetail} · ${activeCell}` : showAll ? `${activeDetail} · All cells` : activeDetail}</h2>
               <p className="muted">{activeCell
                 ? `Member details for ${activeCell} in the selected period.`
-                : "Cell totals for the selected period. Select a value to see the members."}</p>
+                : showAll ? "All cell and member details for the selected period."
+                  : "Cell totals for the selected period. Select a value to see members, or select the total for all details."}</p>
             </div>
             <div className="actions">
-              {activeCell ? <button type="button" className="secondary" onClick={() => setActiveCell(null)}>Back to cells</button> : null}
-              <button type="button" className="secondary" onClick={() => { setActiveDetail(null); setActiveCell(null); }}>Close</button>
+              {activeCell || showAll ? <button type="button" className="secondary" onClick={() => { setActiveCell(null); setShowAll(false); }}>Back to cells</button> : null}
+              <button type="button" className="secondary" onClick={() => { setActiveDetail(null); setActiveCell(null); setShowAll(false); }}>Close</button>
             </div>
           </header>
           {(() => {
             const detail = details[activeDetail];
             const reachMetrics = ["Published events", "Attend clicks", "Members logged in", "Members logged in %", "Stars"];
             if (reachMetrics.includes(activeDetail)) {
+              const measure = activeDetail === "Published events" || activeDetail === "Attend clicks"
+                ? "Bookings"
+                : activeDetail === "Stars" ? "Stars" : "Last login";
+              const countLabel = activeDetail === "Published events" ? "Member bookings" : activeDetail === "Stars" ? "Stars" : activeDetail.includes("logged in") ? "Members" : "Count";
+              const cellCount = detail.cells.reduce((sum, row) => sum + (Number(row.value) || 0), 0);
+              const totalValue = activeDetail === "Members logged in %"
+                ? `${kpis.activeMembers} / ${kpis.totalMembers} (${pctLabel(kpis.activeMemberPercent)})`
+                : activeDetail === "Members logged in" ? String(kpis.activeMembers) : String(cellCount);
+              if (showAll) {
+                const members = [...detail.members].sort((a, b) => a.cell.localeCompare(b.cell) || a.label.localeCompare(b.label));
+                return members.length ? <div className="table-wrap insights-detail-table-wrap">
+                  <table className="data insights-detail-table">
+                    <thead><tr><th>Cell</th><th>Member</th><th>{measure}</th></tr></thead>
+                    <tbody>{members.map((row, index) => <tr key={`${row.cell}-${row.label}-${index}`}>
+                      <td data-label="Cell">{row.cell}</td><td data-label="Member">{row.label}</td><td data-label={measure}>{row.value}</td>
+                    </tr>)}</tbody>
+                    <tfoot><tr><th scope="row" colSpan={2}>Total</th><td data-label={measure}>{totalValue}</td></tr></tfoot>
+                  </table>
+                </div> : <p className="muted">There are no member details for this KPI in the selected period.</p>;
+              }
               if (activeCell) {
                 const members = detail.members.filter((row) => row.cell === activeCell);
-                const measure = activeDetail === "Published events" || activeDetail === "Attend clicks"
-                  ? "Bookings"
-                  : activeDetail === "Stars" ? "Stars" : "Detail";
                 return members.length ? <div className="table-wrap insights-detail-table-wrap">
                   <table className="data insights-detail-table">
                     <thead><tr><th>Member</th><th>{measure}</th></tr></thead>
@@ -366,7 +385,6 @@ export function KpiStrip({
                   </table>
                 </div> : <p className="muted">No member details are recorded for this cell in the selected period.</p>;
               }
-              const countLabel = activeDetail === "Published events" ? "Member bookings" : activeDetail === "Stars" ? "Stars" : activeDetail.includes("logged in") ? "Members" : "Count";
               return detail.cells.length ? <div className="table-wrap insights-detail-table-wrap">
                 <table className="data insights-detail-table">
                   <thead><tr><th>Cell</th><th>{countLabel}</th></tr></thead>
@@ -374,6 +392,10 @@ export function KpiStrip({
                     <td data-label="Cell">{row.label}</td>
                     <td data-label={countLabel}><button type="button" className="cell-heat-trigger" aria-label={`View ${row.value} ${activeDetail} details for ${row.label}`} onClick={() => setActiveCell(row.label)}>{row.value}</button></td>
                   </tr>)}</tbody>
+                  <tfoot><tr>
+                    <th scope="row">Total</th>
+                    <td data-label={countLabel}><button type="button" className="cell-heat-trigger" aria-label={`View all ${activeDetail} details`} onClick={() => setShowAll(true)}>{totalValue}</button></td>
+                  </tr></tfoot>
                 </table>
               </div> : <p className="muted">There are no cell details for this KPI in the selected period.</p>;
             }
