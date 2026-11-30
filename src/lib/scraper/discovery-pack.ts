@@ -1,4 +1,4 @@
-import type { Category } from "../constants";
+import type { ScraperCategory } from "../constants";
 import {
   MAX_PRIORITY_URLS,
   MEETUP_BIRMINGHAM_FIND_URL,
@@ -14,7 +14,7 @@ import {
  */
 export type DiscoveryCandidate = {
   url: string;
-  category: Category;
+  category: ScraperCategory;
   label: string;
 };
 
@@ -22,7 +22,7 @@ const EB = "https://www.eventbrite.co.uk/d/united-kingdom--birmingham";
 const MU = "https://www.meetup.com/find/";
 const AE = "https://allevents.in";
 
-function meetup(keywords: string, category: Category, label?: string): DiscoveryCandidate {
+function meetup(keywords: string, category: ScraperCategory, label?: string): DiscoveryCandidate {
   return {
     url: `${MU}?keywords=${encodeURIComponent(keywords)}&location=gb--Birmingham`,
     category,
@@ -30,7 +30,7 @@ function meetup(keywords: string, category: Category, label?: string): Discovery
   };
 }
 
-function ebCity(city: string, path: string, category: Category, label: string): DiscoveryCandidate {
+function ebCity(city: string, path: string, category: ScraperCategory, label: string): DiscoveryCandidate {
   return {
     url: `https://www.eventbrite.co.uk/d/united-kingdom--${city}/${path}`,
     category,

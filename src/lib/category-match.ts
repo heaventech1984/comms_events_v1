@@ -1,4 +1,4 @@
-import { CATEGORIES, parseCategory, type Category } from "./constants";
+import { SCRAPER_CATEGORIES, parseCategory, type Category } from "./constants";
 
 /**
  * How close two Gather types are. Same type is 1.
@@ -6,10 +6,11 @@ import { CATEGORIES, parseCategory, type Category } from "./constants";
  * Like putting similar recipe cards next to each other in a kitchen drawer.
  */
 const AFFINITY: Record<Category, Record<Category, number>> = {
-  Social: { Social: 1, Professional: 0.25, Faith: 0.35, Activities: 0.5 },
-  Professional: { Social: 0.25, Professional: 1, Faith: 0.05, Activities: 0.2 },
-  Faith: { Social: 0.35, Professional: 0.05, Faith: 1, Activities: 0.15 },
-  Activities: { Social: 0.5, Professional: 0.2, Faith: 0.15, Activities: 1 }
+  Social: { Social: 1, Professional: 0.25, Faith: 0.35, Activities: 0.5, Heaven: 0 },
+  Professional: { Social: 0.25, Professional: 1, Faith: 0.05, Activities: 0.2, Heaven: 0 },
+  Faith: { Social: 0.35, Professional: 0.05, Faith: 1, Activities: 0.15, Heaven: 0 },
+  Activities: { Social: 0.5, Professional: 0.2, Faith: 0.15, Activities: 1, Heaven: 0 },
+  Heaven: { Social: 0, Professional: 0, Faith: 0, Activities: 0, Heaven: 1 }
 };
 
 /** Words that mean a Gather type, including near-synonyms. */
@@ -49,7 +50,8 @@ const ALIASES: Record<Category, string[]> = {
     "liturgy",
     "mass"
   ],
-  Activities: ["music", "fitness", "sport", "yoga", "walk", "dance", "creative", "art"]
+  Activities: ["music", "fitness", "sport", "yoga", "walk", "dance", "creative", "art"],
+  Heaven: []
 };
 
 const STOP = new Set(["at", "the", "a", "an", "of", "in", "and", "for", "to", "on", "with", "by"]);
@@ -128,10 +130,10 @@ function aliasHit(token: string, alias: string): boolean {
 }
 
 /** Guess a Gather type from free text when the letters are close, not only exact. */
-export function nearestCategoryFromText(text: string): Category | null {
+export function nearestCategoryFromText(text: string): (typeof SCRAPER_CATEGORIES)[number] | null {
   const tokens = tokenize(text);
   if (tokens.length === 0) return null;
-  for (const category of CATEGORIES) {
+  for (const category of SCRAPER_CATEGORIES) {
     for (const alias of ALIASES[category]) {
       if (tokens.some((token) => aliasHit(token, alias))) return category;
     }

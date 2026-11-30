@@ -6,6 +6,7 @@ import {
   tokenize,
   tokenOverlap
 } from "@/lib/category-match";
+import { inferCategory } from "@/lib/scraper/categorise";
 
 describe("categoryAffinity", () => {
   it("treats the same type as a perfect match and neighbours as close", () => {
@@ -36,5 +37,12 @@ describe("nearestCategoryFromText", () => {
     expect(nearestCategoryFromText("Profesional board lunch")).toBe("Professional");
     expect(nearestCategoryFromText("Campus freshers social")).toBe("Social");
     expect(nearestCategoryFromText("Community gathering")).toBeNull();
+    expect(nearestCategoryFromText("Heaven gathering")).toBeNull();
+  });
+});
+
+describe("scraper category inference", () => {
+  it("does not infer the manual-only Heaven category", () => {
+    expect(inferCategory({ title: "Heaven Gathering", organisationName: "Heaven Events" }).category).not.toBe("Heaven");
   });
 });

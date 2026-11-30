@@ -4,6 +4,7 @@ One mistake → one rule. Newest first. Keep lines short.
 
 | Date | Mistake | Rule to prevent it |
 | --- | --- | --- |
+| 2026-11-30 | A planned category stayed only on the wishlist after the user later requested implementation. | When the user explicitly asks to implement an agreed wish, carry it through code, tests, changelog, and the requested release workflow. |
 | 2026-11-17 | Page-import controls did not show selected state, and paste mode still showed a URL field | Use the active berry button style for selected modes and show only fields needed by the selected import method. |
 | 2026-11-17 | Tag review missed faith and student-hosted events, and treated missing price as unknown | Tag from event content; include any faith/spirituality and university/student society hosts; default to Free and In Person unless paid or online. |
 | 2026-11-12 | A search page stamped Christian on a DevOps card, and Confirm buttons pushed Approve aside | Pending cards only Approve and Discard. A doubtful type is a flag for the event page later. A search URL never sets the type unless the title agrees. |

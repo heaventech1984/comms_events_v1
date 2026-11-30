@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, type Category } from "@/lib/constants";
+import { SCRAPER_CATEGORIES, type ScraperCategory } from "@/lib/constants";
 import { judgePendingEvent, placeFromDetailHtml } from "@/lib/scraper/pending-settings-filter";
 
-const allOn = new Set<Category>(CATEGORIES);
+const allOn = new Set<ScraperCategory>(SCRAPER_CATEGORIES);
 
 const row = {
   category: "Social",
@@ -27,7 +27,7 @@ describe("judgePendingEvent", () => {
           placeName: "KK's Steel Mill, Wolverhampton",
           externalUrl: "https://www.meetup.com/example/events/1/"
         },
-        { enabled: new Set<Category>(["Social"]), miles: 10 }
+        { enabled: new Set<ScraperCategory>(["Social"]), miles: 10 }
       )
     ).toBe("keep");
   });
@@ -42,7 +42,7 @@ describe("judgePendingEvent", () => {
   });
 
   it("discards an unticked type and keeps an online event of a ticked type", () => {
-    expect(judgePendingEvent({ ...row, category: "Faith" }, { enabled: new Set<Category>(["Social"]), miles: 10 })).toBe(
+    expect(judgePendingEvent({ ...row, category: "Faith" }, { enabled: new Set<ScraperCategory>(["Social"]), miles: 10 })).toBe(
       "discard"
     );
     expect(

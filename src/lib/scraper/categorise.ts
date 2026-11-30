@@ -1,5 +1,5 @@
 import { nearestCategoryFromText } from "../category-match";
-import { CATEGORIES, type Category } from "../constants";
+import { SCRAPER_CATEGORIES, type ScraperCategory } from "../constants";
 
 export const TYPE_REVIEW_NOTE = "Gather could not infer the event type. Please set it before publishing.";
 
@@ -7,7 +7,7 @@ export const TYPE_REVIEW_NOTE = "Gather could not infer the event type. Please s
 export const TYPE_WEAK_NOTE =
   "Gather guessed this type from the feed page (not the event title). Please confirm before publishing.";
 
-const HOST_CATEGORY: Record<string, Category> = {
+const HOST_CATEGORY: Record<string, ScraperCategory> = {
   "birminghamcathedral.com": "Faith",
   "www.birminghamcathedral.com": "Faith",
   "carrslane.co.uk": "Faith",
@@ -70,7 +70,7 @@ const AGGREGATOR_HOSTS = new Set([
   "www.ticketmaster.co.uk"
 ]);
 
-const KEYWORDS: { pattern: RegExp; category: Category }[] = [
+const KEYWORDS: { pattern: RegExp; category: ScraperCategory }[] = [
   {
     pattern:
       /\b(church|cathedral|eucharist|prayer|worship|mass|gospel|christian|jesus|catholic|baptist|bible|fellowship|alpha course|chapel|parish|sermon|anglican|liturgy|faith)\b/i,
@@ -91,7 +91,7 @@ const KEYWORDS: { pattern: RegExp; category: Category }[] = [
   }
 ];
 
-const PAGE_HINTS: { pattern: RegExp; category: Category }[] = [
+const PAGE_HINTS: { pattern: RegExp; category: ScraperCategory }[] = [
   {
     pattern:
       /religion|spiritual|christian|church|cathedral|worship|gospel|religious|jesus|catholic|baptist|pentecostal|evangelical|bible|praise|fellowship|alpha|anglican/i,
@@ -105,7 +105,7 @@ const PAGE_HINTS: { pattern: RegExp; category: Category }[] = [
 export type InferStrength = "strong" | "weak" | "none";
 
 /** Read the Priority URL path/query (e.g. Eventbrite /professional--events/ or Meetup keywords=). */
-export function categoryFromPageUrl(pageUrl?: string | null): Category | null {
+export function categoryFromPageUrl(pageUrl?: string | null): ScraperCategory | null {
   if (!pageUrl) return null;
   let hay = pageUrl;
   try {
@@ -120,7 +120,7 @@ export function categoryFromPageUrl(pageUrl?: string | null): Category | null {
   return null;
 }
 
-function keywordCategory(title: string, organisationName: string): Category | null {
+function keywordCategory(title: string, organisationName: string): ScraperCategory | null {
   const haystack = `${title} ${organisationName}`;
   for (const row of KEYWORDS) {
     if (row.pattern.test(haystack)) return row.category;
@@ -129,7 +129,7 @@ function keywordCategory(title: string, organisationName: string): Category | nu
 }
 
 /** True when the title or organisation itself names this type. A search-page URL does not count. */
-export function textSupportsCategory(title: string, organisationName: string, category: Category): boolean {
+export function textSupportsCategory(title: string, organisationName: string, category: ScraperCategory): boolean {
   if (keywordCategory(title, organisationName) === category) return true;
   return nearestCategoryFromText(`${title} ${organisationName}`) === category;
 }
@@ -146,7 +146,7 @@ export function inferCategory(input: {
   title: string;
   organisationName: string;
   pageUrl?: string | null;
-}): { category: Category; inferred: boolean; strength: InferStrength } {
+}): { category: ScraperCategory; inferred: boolean; strength: InferStrength } {
   const host = input.host?.toLowerCase() ?? "";
   const fromPage = categoryFromPageUrl(input.pageUrl);
   const fromKeywords = keywordCategory(input.title, input.organisationName);
@@ -172,5 +172,5 @@ export function inferCategory(input: {
     return { category: HOST_CATEGORY[host], inferred: true, strength: "strong" };
   }
 
-  return { category: CATEGORIES[0], inferred: false, strength: "none" };
+  return { category: SCRAPER_CATEGORIES[0], inferred: false, strength: "none" };
 }

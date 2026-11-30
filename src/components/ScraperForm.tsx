@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CATEGORIES, type Category } from "@/lib/constants";
+import { SCRAPER_CATEGORIES, type ScraperCategory } from "@/lib/constants";
 import { MEETUP_BIRMINGHAM_FIND_URL, STARTER_PRIORITY_URL } from "@/lib/scraper/allowlist";
 import {
   droppedPriorityUrlMessage,
@@ -21,7 +21,7 @@ import { StatusBanner } from "./StatusBanner";
 type Settings = {
   locationLabel: string;
   scrapeRadiusMiles: number;
-  enabled: Record<Category, boolean>;
+  enabled: Record<ScraperCategory, boolean>;
   colours: Record<string, string>;
   priorityUrls: string[];
   eventbriteSearchConfig: EventbriteSearchConfig;
@@ -72,8 +72,8 @@ export function ScraperForm({
     return {
       locationLabel: form.get("locationLabel"),
       scrapeRadiusMiles: form.get("scrapeRadiusMiles"),
-      enabled: Object.fromEntries(CATEGORIES.map((c) => [c, form.get(`enabled-${c}`) === "on"])),
-      colours: Object.fromEntries(CATEGORIES.map((c) => [c, form.get(`colour-${c}`)])),
+      enabled: Object.fromEntries(SCRAPER_CATEGORIES.map((c) => [c, form.get(`enabled-${c}`) === "on"])),
+      colours: Object.fromEntries(SCRAPER_CATEGORIES.map((c) => [c, form.get(`colour-${c}`)])),
       priorityUrls: priorityText
         .split("\n")
         .map((s) => s.trim())
@@ -302,7 +302,7 @@ export function ScraperForm({
         </label>
         <fieldset className="stack">
           <legend>Event types</legend>
-          {CATEGORIES.map((c) => (
+          {SCRAPER_CATEGORIES.map((c) => (
             <label key={c} className="row">
               <input type="checkbox" name={`enabled-${c}`} defaultChecked={settings.enabled[c]} />
               {c}

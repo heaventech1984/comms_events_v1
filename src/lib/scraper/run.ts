@@ -1,7 +1,7 @@
 import { isHttpUrl, LIMITS } from "../security";
 import { prisma } from "../db";
 import { writeAudit } from "../audit";
-import { categoryEnabledKey, type Category, CATEGORIES } from "../constants";
+import { categoryEnabledKey, type ScraperCategory, SCRAPER_CATEGORIES } from "../constants";
 import { dropEndedStars } from "../stars";
 import { persistCleanPriorityUrls } from "../settings";
 import { scrapeDecision } from "./apply";
@@ -66,13 +66,13 @@ export async function runScraper(opts: {
       data: { priorityUrlsSnapshot: JSON.stringify(urls) }
     });
 
-    const enabled = new Set<Category>();
+    const enabled = new Set<ScraperCategory>();
     if (settings) {
-      for (const category of CATEGORIES) {
+      for (const category of SCRAPER_CATEGORIES) {
         if (settings[categoryEnabledKey(category)]) enabled.add(category);
       }
     } else {
-      CATEGORIES.forEach((c) => enabled.add(c));
+      SCRAPER_CATEGORIES.forEach((c) => enabled.add(c));
     }
 
     const live = eventbriteOnly

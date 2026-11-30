@@ -1,4 +1,4 @@
-import { CATEGORIES, type Category } from "../constants";
+import { SCRAPER_CATEGORIES, type ScraperCategory } from "../constants";
 import { addDays, formatDate, londonDate, londonParts, startOfWeekMonday } from "../time";
 import type { ScrapedEvent } from "./types";
 
@@ -8,7 +8,7 @@ export type CoverageDay = {
   label: string;
   total: number;
   bySource: { source: string; count: number; titles: string[] }[];
-  byCategory: Record<Category, number>;
+  byCategory: Record<ScraperCategory, number>;
 };
 
 export type CoverageWindow = {
@@ -16,7 +16,7 @@ export type CoverageWindow = {
   to: string;
   days: CoverageDay[];
   total: number;
-  byCategory: Record<Category, number>;
+  byCategory: Record<ScraperCategory, number>;
 };
 
 export type CoverageReport = {
@@ -31,8 +31,8 @@ export type CoverageReport = {
   thisMonth: CoverageWindow & { year: number; month: number; label: string };
 };
 
-function emptyCategoryCounts(): Record<Category, number> {
-  return Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<Category, number>;
+function emptyCategoryCounts(): Record<ScraperCategory, number> {
+  return Object.fromEntries(SCRAPER_CATEGORIES.map((c) => [c, 0])) as Record<ScraperCategory, number>;
 }
 
 function dayKeyLondon(date: Date): string {
@@ -64,10 +64,10 @@ function emptyDay(ref: Date): CoverageDay {
   };
 }
 
-function sumCategories(days: CoverageDay[]): Record<Category, number> {
+function sumCategories(days: CoverageDay[]): Record<ScraperCategory, number> {
   const totals = emptyCategoryCounts();
   for (const day of days) {
-    for (const category of CATEGORIES) {
+    for (const category of SCRAPER_CATEGORIES) {
       totals[category] += day.byCategory[category];
     }
   }
@@ -159,8 +159,8 @@ export function buildCoverageReport(events: ScrapedEvent[], now = new Date()): C
   };
 }
 
-function formatCategoryLine(byCategory: Record<Category, number>): string {
-  return CATEGORIES.map((c) => `${c} ${byCategory[c]}`).join(" · ");
+function formatCategoryLine(byCategory: Record<ScraperCategory, number>): string {
+  return SCRAPER_CATEGORIES.map((c) => `${c} ${byCategory[c]}`).join(" · ");
 }
 
 function formatDayBlock(title: string, window: CoverageWindow, withCategories: boolean): string[] {
@@ -171,7 +171,7 @@ function formatDayBlock(title: string, window: CoverageWindow, withCategories: b
   }
   for (const day of window.days) {
     const catBits = withCategories
-      ? ` [${CATEGORIES.filter((c) => day.byCategory[c] > 0)
+      ? ` [${SCRAPER_CATEGORIES.filter((c) => day.byCategory[c] > 0)
           .map((c) => `${c}:${day.byCategory[c]}`)
           .join(", ") || "—"}]`
       : "";

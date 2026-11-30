@@ -1,4 +1,4 @@
-import { CATEGORIES, categoryEnabledKey, type Category } from "../constants";
+import { SCRAPER_CATEGORIES, categoryEnabledKey, type ScraperCategory } from "../constants";
 import { prisma } from "../db";
 import { writeAudit } from "../audit";
 import { scrapeUrlAllowed } from "./allowlist";
@@ -46,8 +46,8 @@ export function isMeetupRow(row: Pick<PendingFilterRow, "externalUrl" | "notes" 
   );
 }
 
-function typeEnabled(category: string, enabled: Set<Category>): boolean {
-  return (CATEGORIES as readonly string[]).includes(category) && enabled.has(category as Category);
+function typeEnabled(category: string, enabled: Set<ScraperCategory>): boolean {
+  return (SCRAPER_CATEGORIES as readonly string[]).includes(category) && enabled.has(category as ScraperCategory);
 }
 
 /**
@@ -56,7 +56,7 @@ function typeEnabled(category: string, enabled: Set<Category>): boolean {
  */
 export function judgePendingEvent(
   row: PendingFilterRow,
-  opts: { enabled: Set<Category>; miles: number }
+  opts: { enabled: Set<ScraperCategory>; miles: number }
 ): PendingVerdict {
   if (isMeetupRow(row)) return "keep";
   if (!typeEnabled(row.category, opts.enabled)) return "discard";
@@ -143,13 +143,13 @@ export async function filterPendingToSettings(
 ): Promise<{ discarded: number; stillPending: number; pagesOpened: number }> {
   const settings = await prisma.settings.findUnique({ where: { id: "default" } });
   const miles = parseScrapeRadiusMiles(settings?.scrapeRadiusMiles);
-  const enabled = new Set<Category>();
+  const enabled = new Set<ScraperCategory>();
   if (settings) {
-    for (const category of CATEGORIES) {
+    for (const category of SCRAPER_CATEGORIES) {
       if (settings[categoryEnabledKey(category)]) enabled.add(category);
     }
   } else {
-    CATEGORIES.forEach((category) => enabled.add(category));
+    SCRAPER_CATEGORIES.forEach((category) => enabled.add(category));
   }
 
   const rows = await prisma.event.findMany({
@@ -220,7 +220,7 @@ export async function filterPendingToSettings(
   }
 
   const stillPending = await prisma.event.count({ where: { status: "PENDING" } });
-  const off = CATEGORIES.filter((category) => !enabled.has(category));
+  const off = SCRAPER_CATEGORIES.filter((category) => !enabled.has(category));
   await writeAudit({
     actorId,
     action: "scraper.filterPending",

@@ -85,7 +85,8 @@ export async function getSettings() {
     Social: row?.socialEnabled ?? true,
     Professional: row?.professionalEnabled ?? true,
     Faith: row?.faithEnabled ?? true,
-    Activities: row?.activitiesEnabled ?? true
+    Activities: row?.activitiesEnabled ?? true,
+    Heaven: true
   };
   const partitioned = parsePriorityUrls(readPriorityUrlList(row?.priorityUrls));
   return {

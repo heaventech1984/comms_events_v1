@@ -3,7 +3,7 @@ import { runScraper } from "../src/lib/scraper/run";
 import { prisma } from "../src/lib/db";
 import { addDays, londonDate, londonParts } from "../src/lib/time";
 import type { ScrapedEvent } from "../src/lib/scraper/types";
-import type { Category } from "../src/lib/constants";
+import type { ScraperCategory } from "../src/lib/constants";
 
 async function loadReportEvents(): Promise<ScrapedEvent[]> {
   const now = new Date();
@@ -25,7 +25,7 @@ async function loadReportEvents(): Promise<ScrapedEvent[]> {
       sourceKey: row.sourceKey ?? `db:${row.id}`,
       title: row.title,
       organisationName: row.organisationName,
-      category: row.category as Category,
+      category: row.category as ScraperCategory,
       startsAt: row.startsAt,
       endsAt: row.endsAt,
       online: row.online,

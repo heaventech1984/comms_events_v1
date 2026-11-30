@@ -1,7 +1,11 @@
 export const ROLES = ["admin", "cell leader", "member"] as const;
 export type Role = (typeof ROLES)[number];
 
-export const CATEGORIES = ["Social", "Professional", "Faith", "Activities"] as const;
+export const SCRAPER_CATEGORIES = ["Social", "Professional", "Faith", "Activities"] as const;
+export type ScraperCategory = (typeof SCRAPER_CATEGORIES)[number];
+
+/** Categories users can select for manually created events. Heaven is never inferred by the scraper. */
+export const CATEGORIES = [...SCRAPER_CATEGORIES, "Heaven"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 /** Stickers on an event. An event has one category and any number of these. */
@@ -54,7 +58,8 @@ export const DEFAULT_COLOURS: Record<Category, string> = {
   Social: "#c48b9f",
   Professional: "#a8434d",
   Faith: "#7d9b78",
-  Activities: "#c4a574"
+  Activities: "#c4a574",
+  Heaven: "#e6b800"
 };
 
 // COUNT_AND_NAME_CELL lets every member read the name and cell number of everyone booked
@@ -92,7 +97,7 @@ export function parseRole(value: string): Role | null {
   return null;
 }
 
-export function categoryEnabledKey(category: Category) {
+export function categoryEnabledKey(category: ScraperCategory) {
   switch (category) {
     case "Social":
       return "socialEnabled" as const;

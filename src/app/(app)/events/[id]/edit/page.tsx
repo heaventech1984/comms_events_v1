@@ -58,7 +58,8 @@ export default async function EditEventPage({
           capacity: event.capacity,
           status: event.status,
           recurrence: event.recurrence,
-          seriesId: event.seriesId
+          seriesId: event.seriesId,
+          sourceKey: event.sourceKey
         }}
         editScope={editScope}
         seriesOccurrenceCount={seriesOccurrenceCount}

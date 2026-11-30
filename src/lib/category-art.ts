@@ -6,7 +6,8 @@ const ART: Record<Category, { src: string; label: string }> = {
   Social: { src: "/categories/meetup.svg", label: "Social" },
   Professional: { src: "/categories/professional.svg", label: "Professional" },
   Faith: { src: "/categories/christian.svg", label: "Faith" },
-  Activities: { src: "/categories/student.svg", label: "Activities" }
+  Activities: { src: "/categories/student.svg", label: "Activities" },
+  Heaven: { src: "/categories/heaven.svg", label: "Heaven" }
 };
 
 export function categoryArt(category: string): { src: string; label: string } {

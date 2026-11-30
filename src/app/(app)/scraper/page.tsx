@@ -8,7 +8,7 @@ import { droppedPriorityUrlMessage } from "@/lib/scraper/priority-copy";
 import { notesNeedTypeReview } from "@/lib/scraper/type-review";
 import { ScraperForm } from "@/components/ScraperForm";
 import { addDays, formatDateTime, londonDate, londonParts } from "@/lib/time";
-import { CATEGORIES, type Category } from "@/lib/constants";
+import { SCRAPER_CATEGORIES, type ScraperCategory } from "@/lib/constants";
 import type { SourceResult } from "@/lib/scraper/live-adapter";
 import type { ScrapedEvent } from "@/lib/scraper/types";
 import { ScraperSourceHistory } from "@/components/ScraperSourceHistory";
@@ -39,7 +39,7 @@ async function loadCoverageEvents(): Promise<ScrapedEvent[]> {
       sourceKey: row.sourceKey ?? `db:${row.id}`,
       title: row.title,
       organisationName: row.organisationName,
-      category: row.category as Category,
+      category: row.category as ScraperCategory,
       startsAt: row.startsAt,
       endsAt: row.endsAt,
       online: row.online,
@@ -55,7 +55,7 @@ async function loadCoverageEvents(): Promise<ScrapedEvent[]> {
 }
 
 function categorySummary(window: CoverageWindow): string {
-  return CATEGORIES.map((c) => `${c} ${window.byCategory[c]}`).join(" · ");
+  return SCRAPER_CATEGORIES.map((c) => `${c} ${window.byCategory[c]}`).join(" · ");
 }
 
 function DayTable({ days, showEmpty }: { days: CoverageDay[]; showEmpty: boolean }) {
@@ -82,7 +82,7 @@ function DayTable({ days, showEmpty }: { days: CoverageDay[]; showEmpty: boolean
                 {day.total}
               </td>
               <td data-label="By type">
-                {CATEGORIES.filter((c) => day.byCategory[c] > 0)
+                {SCRAPER_CATEGORIES.filter((c) => day.byCategory[c] > 0)
                   .map((c) => `${c} ${day.byCategory[c]}`)
                   .join(" · ") || "—"}
               </td>

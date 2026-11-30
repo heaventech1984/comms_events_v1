@@ -1,4 +1,4 @@
-import { parseCategory, type Category } from "../constants";
+import { parseCategory, SCRAPER_CATEGORIES, type ScraperCategory } from "../constants";
 import { inferCategory, textSupportsCategory, TYPE_REVIEW_NOTE, TYPE_WEAK_NOTE } from "./categorise";
 
 /** True when scrape notes still ask a human to confirm or set the type. */
@@ -29,8 +29,9 @@ export function settleScrapedType(input: {
   organisationName: string;
   category: string;
   notes: string | null | undefined;
-}): { category: Category; notes: string | null; changed: boolean } {
-  const stored = parseCategory(input.category) ?? "Social";
+}): { category: ScraperCategory; notes: string | null; changed: boolean } {
+  const parsed = parseCategory(input.category);
+  const stored = parsed && (SCRAPER_CATEGORIES as readonly string[]).includes(parsed) ? parsed as ScraperCategory : "Social";
   const notes = input.notes ?? null;
   if (!notesNeedTypeReview(notes)) return { category: stored, notes, changed: false };
   if (textSupportsCategory(input.title, input.organisationName, stored)) {

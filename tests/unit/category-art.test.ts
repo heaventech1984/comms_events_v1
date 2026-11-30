@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { categoryArt, categoryAccentStyle } from "@/lib/category-art";
+import { DEFAULT_COLOURS, parseCategory } from "@/lib/constants";
 
 describe("categoryArt", () => {
   it("maps known types to local SVG art", () => {
     expect(categoryArt("Faith").src).toContain("/categories/christian.svg");
     expect(categoryArt("Social").src).toContain("/categories/meetup.svg");
+    expect(categoryArt("Heaven").src).toContain("/categories/heaven.svg");
+    expect(parseCategory("Heaven")).toBe("Heaven");
+    expect(DEFAULT_COLOURS.Heaven).toBe("#e6b800");
   });
 
   it("falls back safely for unknown types", () => {

@@ -1,10 +1,10 @@
-import type { Category, Tag } from "../constants";
+import type { ScraperCategory, Tag } from "../constants";
 
 export type ScrapedEvent = {
   sourceKey: string;
   title: string;
   organisationName: string;
-  category: Category;
+  category: ScraperCategory;
   tags?: Tag[];
   startsAt: Date;
   endsAt: Date;

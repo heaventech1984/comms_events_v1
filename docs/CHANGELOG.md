@@ -6,7 +6,7 @@ A **changelog** is a dated notebook of “what we put on the noticeboard,” not
 
 | Where | What people open | Code |
 | --- | --- | --- |
-| Oracle (runs `experiment`) | https://132.145.68.166.sslip.io | Newest app change in this file: *Reach drilldowns, collapsible filters and immediate event feedback* |
+| Oracle (runs `experiment`) | https://132.145.68.166.sslip.io | Newest app change in this file: *Add Heaven as a manual event category* |
 | Railway (announced demo, auto-deploy paused) | https://commseventsv1-production.up.railway.app | Last Postgres build. It does not include the 28 Oct notes. |
 
 `package.json` stays `1.0.0` until a numbered church release.
@@ -14,6 +14,14 @@ A **changelog** is a dated notebook of “what we put on the noticeboard,” not
 Git history is the source of truth. Smoke checklists live in [`REVIEW.md`](REVIEW.md). Sign-off stays blank in [`FUNCTIONAL.md`](FUNCTIONAL.md) until An, Becca and Guillaume choose to sign.
 
 Style later: [Keep a Changelog](https://keepachangelog.com/).
+
+---
+
+## 2026-11-30 — Add Heaven as a manual event category
+
+- Manual event creation can select **Heaven**. Events in this category use bright gold calendar accents and matching category artwork.
+- Heaven is excluded from scraper discovery, scraper type inference and scraper category controls. The event API also rejects assigning Heaven to scraper-sourced events.
+- The existing SQLite schema already stores category names as text, so this change does not require a database migration.
 
 ---
 

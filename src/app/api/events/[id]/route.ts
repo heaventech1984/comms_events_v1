@@ -31,6 +31,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!CATEGORIES.includes(category as Category)) {
       return NextResponse.json({ error: "Choose a valid event type." }, { status: 400 });
     }
+    if (category === "Heaven" && event.sourceKey) {
+      return NextResponse.json({ error: "Heaven is only available for manually added events." }, { status: 400 });
+    }
     await prisma.event.update({
       where: { id },
       data: {
@@ -63,6 +66,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const category = String(body.category ?? event.category);
   if (!CATEGORIES.includes(category as Category)) {
     return NextResponse.json({ error: "Choose a valid event type." }, { status: 400 });
+  }
+  if (category === "Heaven" && event.sourceKey) {
+    return NextResponse.json({ error: "Heaven is only available for manually added events." }, { status: 400 });
   }
   const nextStatus =
     body.status === "PUBLISHED" || body.status === "DISCARDED" ? String(body.status) : event.status;

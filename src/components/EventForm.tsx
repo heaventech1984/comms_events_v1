@@ -3,7 +3,7 @@
 import { FormEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CATEGORIES, TAGS, tagChipLabel, type Tag } from "@/lib/constants";
+import { CATEGORIES, SCRAPER_CATEGORIES, TAGS, tagChipLabel, type Tag } from "@/lib/constants";
 import { decodeTags, withAttendance } from "@/lib/tags";
 import { requestJson } from "@/lib/fetch-json";
 import { LIMITS } from "@/lib/security";
@@ -33,6 +33,7 @@ type EventValue = {
   status: string;
   recurrence: string;
   seriesId: string | null;
+  sourceKey: string | null;
 };
 
 export function EventForm({
@@ -73,6 +74,7 @@ export function EventForm({
     return lat !== "" && lng !== "" && Number.isFinite(la) && Number.isFinite(ln) ? { lat: la, lng: ln } : null;
   }, [lat, lng]);
   const pending = event?.status === "PENDING";
+  const availableCategories = event?.sourceKey ? SCRAPER_CATEGORIES : CATEGORIES;
 
   function leave(path: string) {
     router.push(path);
@@ -202,7 +204,7 @@ export function EventForm({
       <label>
         Type
         <select name="category" defaultValue={event?.category ?? initialDraft?.category ?? "Social"}>
-          {CATEGORIES.map((c) => (
+          {availableCategories.map((c) => (
             <option key={c} value={c}>
               {c}
             </option>
