@@ -137,6 +137,49 @@ describe.skipIf(!prisma)("booking integrity", () => {
     await db.event.deleteMany({ where: { id: { in: [finished.id, alreadyBooked.id, stillOpen.id] } } });
   });
 
+  it("lets an admin book someone onto a finished event as Attend", async () => {
+    const { attendEvent, BookingError } = await import("@/lib/booking");
+    const hash = await hashPassword("TestPass12");
+    const admin = await db.user.create({
+      data: { name: "Admin late", cellNumber: "07100000005", passwordHash: hash, role: "admin" }
+    });
+    const oldEnd = new Date(Date.now() - 3 * 86400000);
+    const finished = await db.event.create({
+      data: {
+        title: "Finished and full",
+        organisationName: "Test",
+        category: "Meetup",
+        startsAt: new Date(oldEnd.getTime() - 60 * 60 * 1000),
+        endsAt: oldEnd,
+        status: "PUBLISHED",
+        capacity: 0
+      }
+    });
+    const actor = {
+      id: admin.id,
+      name: admin.name,
+      cellNumber: admin.cellNumber,
+      role: "admin" as const,
+      cellId: null
+    };
+    const leader = await db.user.findUniqueOrThrow({ where: { id: leaderId } });
+    const leaderActor = {
+      id: leader.id,
+      name: leader.name,
+      cellNumber: leader.cellNumber,
+      role: "cell leader" as const,
+      cellId: leader.cellId
+    };
+    await expect(attendEvent({ eventId: finished.id, userId: userB, actor: leaderActor })).rejects.toBeInstanceOf(BookingError);
+    const booking = await attendEvent({ eventId: finished.id, userId: userB, actor });
+    expect(booking.attendance).toBe("UNCONFIRMED");
+    expect(booking.userId).toBe(userB);
+    expect(booking.bookedById).toBe(admin.id);
+    await db.booking.deleteMany({ where: { eventId: finished.id } });
+    await db.event.deleteMany({ where: { id: finished.id } });
+    await db.user.deleteMany({ where: { id: admin.id } });
+  });
+
   it("stops a cell leader booking another cell", async () => {
     const { attendEvent, BookingError } = await import("@/lib/booking");
     const leader = await db.user.findUniqueOrThrow({ where: { id: leaderId } });

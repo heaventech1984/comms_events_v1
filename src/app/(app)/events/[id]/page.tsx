@@ -43,7 +43,7 @@ export default async function EventPage({
   const starred = !!(await prisma.star.findUnique({
     where: { userId_eventId: { userId: user.id, eventId: event.id } }
   }));
-  const showBookCell = canDelegateBooking(user);
+  const showBookCell = canDelegateBooking(user) && (!finished || user.role === "admin");
   const cellMembers =
     showBookCell && (user.role === "admin" || user.cellId)
       ? await prisma.user.findMany({
@@ -178,7 +178,8 @@ export default async function EventPage({
           members={cellMembers.map((m) => ({ id: m.id, name: m.name, cellNumber: m.cellNumber, cellName: m.cell?.name ?? "" }))}
           bookedMemberIds={event.bookings.map((b) => b.userId)}
           hasCell={user.role === "admin" || Boolean(user.cellId)}
-          full={full}
+          full={full && !(finished && user.role === "admin")}
+          finished={finished}
           scope={user.role === "admin" ? "all" : "cell"}
         />
       ) : null}

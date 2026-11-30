@@ -13,6 +13,7 @@ export function BookCellMembers({
   bookedMemberIds,
   hasCell,
   full,
+  finished,
   scope
 }: {
   eventId: string;
@@ -21,6 +22,7 @@ export function BookCellMembers({
   bookedMemberIds: string[];
   hasCell: boolean;
   full: boolean;
+  finished?: boolean;
   scope: "cell" | "all";
 }) {
   const router = useRouter();
@@ -64,7 +66,11 @@ export function BookCellMembers({
     <section className="card stack book-cell-panel" data-testid="book-cell-members">
       <div>
         <h2>{scope === "all" ? "Book an attendee" : "Book people in your cell"}</h2>
-        <p className="lede">{scope === "all" ? "Choose a member from any cell." : "Pick someone from your cell."} They will show as Going.</p>
+        <p className="lede">
+          {finished
+            ? "Choose a member from any cell. They are booked to attend, and can confirm they went and leave feedback."
+            : `${scope === "all" ? "Choose a member from any cell." : "Pick someone from your cell."} They will show as Going.`}
+        </p>
       </div>
       <StatusBanner message={message} kind={kind} />
       {emptyReason ? (

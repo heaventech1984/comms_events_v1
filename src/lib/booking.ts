@@ -31,7 +31,8 @@ export async function attendEvent(opts: {
       if (!event || event.status !== "PUBLISHED") {
         throw new BookingError("That event is not on the calendar.");
       }
-      if (!eventStillBookable(event.endsAt, new Date())) {
+      const finished = !eventStillBookable(event.endsAt, new Date());
+      if (finished && opts.actor.role !== "admin") {
         throw new BookingError("This event has finished.");
       }
       const target = await tx.user.findUnique({ where: { id: opts.userId } });
@@ -44,7 +45,7 @@ export async function attendEvent(opts: {
         where: { eventId_userId: { eventId: opts.eventId, userId: opts.userId } }
       });
       if (existing) return { booking: existing, created: false, title: event.title, targetName: target.name };
-      if (event.capacity !== null) {
+      if (!finished && event.capacity !== null) {
         const count = await tx.booking.count({ where: { eventId: opts.eventId } });
         if (count >= event.capacity) {
           throw new BookingError("This event is full.");

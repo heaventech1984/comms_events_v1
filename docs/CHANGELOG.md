@@ -6,7 +6,7 @@ A **changelog** is a dated notebook of “what we put on the noticeboard,” not
 
 | Where | What people open | Code |
 | --- | --- | --- |
-| Oracle (runs `experiment`) | https://132.145.68.166.sslip.io | Newest app change in this file: *Add Heaven as a manual event category* |
+| Oracle (runs `experiment`) | https://132.145.68.166.sslip.io | Newest app change in this file: *Admin can book someone onto a finished event* |
 | Railway (announced demo, auto-deploy paused) | https://commseventsv1-production.up.railway.app | Last Postgres build. It does not include the 28 Oct notes. |
 
 `package.json` stays `1.0.0` until a numbered church release.
@@ -16,6 +16,11 @@ Git history is the source of truth. Smoke checklists live in [`REVIEW.md`](REVIE
 Style later: [Keep a Changelog](https://keepachangelog.com/).
 
 ---
+
+## 2026-11-30 — Admin can book someone onto a finished event
+
+- An admin can add any active member to a published event after it has finished, including on a later day. The booking stays as Attend, so that person can press I went and then leave feedback.
+- A full event does not block that late add. A cell leader and a member still cannot book someone else after the finish.
 
 ## 2026-11-30 — Add Heaven as a manual event category
 
