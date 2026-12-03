@@ -82,15 +82,20 @@ function retryAfterMs(header: string | null, fallbackMs: number): number {
   return fallbackMs;
 }
 
+const PAGE_ACCEPT = "text/calendar, application/ld+json, application/json, text/html;q=0.5";
+/** robots.txt is plain text. Some hosts answer 406 when Accept does not name that type. */
+const ROBOTS_ACCEPT = "text/plain";
+
 async function timedFetch(
   fetchFn: FetchLike,
-  url: string
+  url: string,
+  accept = PAGE_ACCEPT
 ): Promise<{ ok: boolean; status: number; contentType: string; body: string; retryAfter: string | null; cloudflareChallenge: boolean }> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), FETCH_MS);
   try {
     const response = await fetchFn(url, {
-      headers: { "User-Agent": SCRAPE_USER_AGENT, Accept: "text/calendar, application/ld+json, application/json, text/html;q=0.5" },
+      headers: { "User-Agent": SCRAPE_USER_AGENT, Accept: accept },
       signal: ctrl.signal
     });
     const body = await response.text();
@@ -203,7 +208,7 @@ export async function fetchLiveEvents(
     const origin = url.origin;
     if (!robotsCache.has(origin)) {
       try {
-        const robots = await timedFetch(fetchFn, `${origin}/robots.txt`);
+        const robots = await timedFetch(fetchFn, `${origin}/robots.txt`, ROBOTS_ACCEPT);
         if (robots.cloudflareChallenge) {
           robotsCache.set(origin, { body: "", error: "Cloudflare blocked access to robots.txt. Use an official iCal feed or add the event manually." });
         } else if (robots.status === 404 || robots.status === 410) {

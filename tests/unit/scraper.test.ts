@@ -1011,6 +1011,36 @@ END:VCALENDAR`;
     ]);
   });
 
+  it("asks for robots.txt as plain text when the site refuses other formats", async () => {
+    const seen: { url: string; accept: string }[] = [];
+    const card = `<div class="event_item"><dl><a class="msl_event_name" href="/events/1/">Open Mic Night</a><dd class="msl_event_time">8th December 7pm - 11pm</dd><dd class="msl_event_location">Birmingham</dd></dl></div>`;
+    const fetchFn: FetchLike = async (input, init) => {
+      const accept = init?.headers?.Accept ?? "";
+      seen.push({ url: input, accept });
+      if (input.endsWith("/robots.txt")) {
+        if (!accept.includes("text/plain")) {
+          return { ok: false, status: 406, headers: { get: () => "text/html" }, text: async () => "not acceptable" };
+        }
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: () => "text/plain" },
+          text: async () => "User-agent: *\nDisallow: /photos/\n"
+        };
+      }
+      return { ok: true, status: 200, headers: { get: () => "text/html" }, text: async () => card };
+    };
+    const harvest = await fetchLiveEvents(["https://plain-robots.example/whats-on/"], {
+      fetchFn,
+      pauseMs: 0,
+      publicSingleUrl: true
+    });
+    expect(seen.find((row) => row.url.endsWith("/robots.txt"))?.accept).toContain("text/plain");
+    expect(seen.find((row) => row.url.endsWith("/whats-on/"))?.accept).toContain("text/html");
+    expect(harvest.sources.map((source) => source.ok)).toEqual([true]);
+    expect(harvest.events.map((event) => event.title)).toEqual(["Open Mic Night"]);
+  });
+
   it("honours a specific robots Allow rule for direct iCal feed paths", async () => {
     const requested: string[] = [];
     const feed = `BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:carols\nSUMMARY:Carols at Birmingham\nDTSTART;TZID=Europe/London:20261206T170000\nDTEND;TZID=Europe/London:20261206T203000\nLOCATION:Birmingham\nEND:VEVENT\nEND:VCALENDAR`;
