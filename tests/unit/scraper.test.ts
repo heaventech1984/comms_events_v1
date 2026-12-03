@@ -753,8 +753,18 @@ describe("type review notes", () => {
 
 describe("MSL SU event list", () => {
   it("parses Guild-style event cards and time ranges", () => {
-    const range = parseMslTimeRange("11th November 6pm - 9pm", 2026);
-    expect(range?.startsAt.getUTCHours()).toBeDefined();
+    const range = parseMslTimeRange("11th November 6pm - 9pm", 2026, new Date("2026-12-03T12:00:00Z"));
+    expect(range?.startsAt.toISOString()).toBe("2026-11-11T18:00:00.000Z");
+    expect(range?.endsAt.toISOString()).toBe("2026-11-11T21:00:00.000Z");
+    const openMic = parseMslTimeRange("8th December 7pm - 11pm", 2026, new Date("2026-12-03T12:00:00Z"));
+    expect(openMic?.startsAt.toISOString()).toBe("2026-12-08T19:00:00.000Z");
+    expect(openMic?.endsAt.toISOString()).toBe("2026-12-08T23:00:00.000Z");
+    const across = parseMslTimeRange("27th November noon - 4th December 9am", 2026, new Date("2026-12-03T12:00:00Z"));
+    expect(across?.startsAt.toISOString()).toBe("2026-11-27T12:00:00.000Z");
+    expect(across?.endsAt.toISOString()).toBe("2026-12-04T09:00:00.000Z");
+    const nextYear = parseMslTimeRange("11th January 5pm - 9pm", 2026, new Date("2026-12-03T12:00:00Z"));
+    expect(nextYear?.startsAt.toISOString()).toBe("2027-01-11T17:00:00.000Z");
+    expect(nextYear?.endsAt.toISOString()).toBe("2027-01-11T21:00:00.000Z");
     const html = `
       <div class="event_item item1">
         <dl>
@@ -770,6 +780,28 @@ describe("MSL SU event list", () => {
     expect(events[0].category).toBe("Social");
     expect(events[0].placeName).toMatch(/Guild Council/i);
     expect(events[0].externalUrl).toContain("/ents/event/14934/");
+  });
+
+  it("reads a What's On card and a time that ends on a later day", () => {
+    const html = `
+      <div class="event_item item33 itemOdd">
+        <dl>
+          <dt>
+            <a href="/events/9273/9095/"><span class="msl_event_image"><img src="/asset/x.png" alt="" /></span></a>
+            <a href="/events/9273/9095/" class="msl_event_name">BCU Live Sound Society Open Mic Night</a>
+          </dt>
+          <dd class="msl_event_time">8th December 7pm - 11pm</dd>
+          <dd class="msl_event_location">Eagle and Ball - Upstairs area</dd>
+          <dd class="msl_event_description">ALL WELCOME</dd>
+        </dl>
+      </div>`;
+    const events = eventsFromMslHtml(html, "https://www.bcusu.com/whats-on/");
+    expect(events).toHaveLength(1);
+    expect(events[0].title).toMatch(/Open Mic/i);
+    expect(events[0].placeName).toMatch(/Eagle and Ball/);
+    expect(events[0].externalUrl).toBe("https://www.bcusu.com/events/9273/9095/");
+    expect(events[0].startsAt.getUTCMonth()).toBe(11);
+    expect(events[0].startsAt.getUTCHours()).toBe(19);
   });
 });
 

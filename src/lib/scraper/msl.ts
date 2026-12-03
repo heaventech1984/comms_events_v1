@@ -39,7 +39,8 @@ export function eventsFromMslHtml(
 
   const blocks = html.match(/<div class="event_item[\s\S]*?<\/dl>\s*<\/div>/gi) ?? [];
   const events: ScrapedEvent[] = [];
-  const yearHint = new Date().getFullYear();
+  const now = new Date();
+  const yearHint = now.getFullYear();
 
   for (const block of blocks) {
     const name = cleanText(attrOrText(block, /class="msl_event_name"[^>]*>([\s\S]*?)<\/a>/i) ?? "");
@@ -50,7 +51,7 @@ export function eventsFromMslHtml(
     const timeRaw = cleanText(attrOrText(block, /class="msl_event_time"[^>]*>([\s\S]*?)<\/dd>/i) ?? "");
     const place = cleanText(attrOrText(block, /class="msl_event_location"[^>]*>([\s\S]*?)<\/dd>/i) ?? "") || null;
     const description = cleanText(attrOrText(block, /class="msl_event_description"[^>]*>([\s\S]*?)<\/dd>/i) ?? "");
-    const range = parseMslTimeRange(timeRaw, yearHint);
+    const range = parseMslTimeRange(timeRaw, yearHint, now);
     if (!range) continue;
     const uid = clip(href ?? `${name}:${range.startsAt.toISOString()}`, 180);
     events.push({
@@ -78,31 +79,73 @@ function attrOrText(block: string, re: RegExp): string | null {
   return m?.[1] ?? null;
 }
 
-/** e.g. "11th November 6pm - 9pm" or "12 November 2026 18:00". */
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** A date this far before "now", with no year written, is next year. November stays this year in December. */
+const YEAR_ROLL_MS = 45 * DAY_MS;
+
+/** e.g. "11th November 6pm - 9pm", "27th November noon - 4th December 9am", or "12 November 2026 18:00". */
 export function parseMslTimeRange(
   raw: string,
-  defaultYear: number
+  defaultYear: number,
+  now: Date = new Date()
 ): { startsAt: Date; endsAt: Date } | null {
-  const text = raw.replace(/\u00a0/g, " ").trim();
+  const text = raw.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
   if (!text) return null;
-  const m = text.match(
-    /(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)(?:\s+(\d{4}))?\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?:\s*[-–—to]+\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?)?/i
-  );
-  if (!m) return null;
-  const day = Number(m[1]);
-  const month = MONTHS[m[2].toLowerCase()];
-  const year = m[3] ? Number(m[3]) : defaultYear;
-  if (!month || !day || !year) return null;
-  const start = wallClock(year, month, day, Number(m[4]), Number(m[5] ?? "0"), m[6] ?? null);
+  const parts = text.split(/\s+(?:-|–|—|to)\s+/i);
+  const start = parseStamp(parts[0] ?? "", defaultYear, now);
   if (!start) return null;
   let end: Date;
-  if (m[7]) {
-    end = wallClock(year, month, day, Number(m[7]), Number(m[8] ?? "0"), m[9] ?? m[6] ?? null) ?? new Date(start.getTime() + 3 * 60 * 60 * 1000);
+  if (parts[1]) {
+    const endStamp = parseStamp(parts[1], start.year, now, start);
+    if (!endStamp) return null;
+    end = endStamp.at;
   } else {
-    end = new Date(start.getTime() + 3 * 60 * 60 * 1000);
+    end = new Date(start.at.getTime() + 3 * 60 * 60 * 1000);
   }
-  if (end.getTime() <= start.getTime()) end = new Date(start.getTime() + 60 * 60 * 1000);
-  return { startsAt: start, endsAt: end };
+  if (end.getTime() < start.at.getTime()) end = new Date(end.getTime() + DAY_MS);
+  if (end.getTime() <= start.at.getTime()) end = new Date(start.at.getTime() + 60 * 60 * 1000);
+  return { startsAt: start.at, endsAt: end };
+}
+
+function parseStamp(
+  fragment: string,
+  defaultYear: number,
+  now: Date,
+  inherit?: { year: number; month: number; day: number }
+): { at: Date; year: number; month: number; day: number } | null {
+  const text = fragment.trim();
+  const dated = text.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)(?:\s+(\d{4}))?(?:\s+(.+))?$/i);
+  if (dated) {
+    const month = MONTHS[dated[2].toLowerCase()];
+    const day = Number(dated[1]);
+    if (!month || !day) return null;
+    const clock = parseClock(dated[4] ?? "");
+    if (!clock) return null;
+    const year = yearFor(month, day, dated[3] ? Number(dated[3]) : null, defaultYear, now);
+    const at = wallClock(year, month, day, clock.hour, clock.minute, clock.ampm);
+    return at ? { at, year, month, day } : null;
+  }
+  if (!inherit) return null;
+  const clock = parseClock(text);
+  if (!clock) return null;
+  const at = wallClock(inherit.year, inherit.month, inherit.day, clock.hour, clock.minute, clock.ampm);
+  return at ? { at, year: inherit.year, month: inherit.month, day: inherit.day } : null;
+}
+
+function parseClock(raw: string): { hour: number; minute: number; ampm: string | null } | null {
+  const text = raw.trim().toLowerCase();
+  if (!text) return null;
+  if (text === "noon") return { hour: 12, minute: 0, ampm: null };
+  if (text === "midnight") return { hour: 0, minute: 0, ampm: null };
+  const match = text.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i);
+  if (!match) return null;
+  return { hour: Number(match[1]), minute: Number(match[2] ?? "0"), ampm: match[3] ?? null };
+}
+
+function yearFor(month: number, day: number, explicit: number | null, defaultYear: number, now: Date): number {
+  if (explicit) return explicit;
+  const at = londonDate(defaultYear, month, day, 12, 0);
+  return at.getTime() < now.getTime() - YEAR_ROLL_MS ? defaultYear + 1 : defaultYear;
 }
 
 function wallClock(

@@ -89,9 +89,9 @@ export const DISCOVERY_PACK: DiscoveryCandidate[] = [
     label: "Guild of Students events"
   },
   {
-    url: "https://www.bcusu.com/eventscalendar/",
+    url: "https://www.bcusu.com/whats-on/",
     category: "Social",
-    label: "BCU SU event calendar"
+    label: "BCU SU what's on"
   },
 
   // —— Networking ——

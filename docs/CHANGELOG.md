@@ -6,7 +6,7 @@ A **changelog** is a dated notebook of “what we put on the noticeboard,” not
 
 | Where | What people open | Code |
 | --- | --- | --- |
-| Oracle (runs `experiment`) | https://132.145.68.166.sslip.io | Newest app change in this file: *Admin can book someone onto a finished event* |
+| Oracle (runs `experiment`) | https://132.145.68.166.sslip.io | Newest app change in this file: *Read BCU What's On* |
 | Railway (announced demo, auto-deploy paused) | https://commseventsv1-production.up.railway.app | Last Postgres build. It does not include the 28 Oct notes. |
 
 `package.json` stays `1.0.0` until a numbered church release.
@@ -16,6 +16,11 @@ Git history is the source of truth. Smoke checklists live in [`REVIEW.md`](REVIE
 Style later: [Keep a Changelog](https://keepachangelog.com/).
 
 ---
+
+## 2026-12-03 — Read BCU What's On
+
+- The nightly BCU feed is https://www.bcusu.com/whats-on/. The old event calendar address has no listings.
+- A listing can say noon or midnight, and it can end on a later day. A date with no year that is already well in the past is read as next year.
 
 ## 2026-11-30 — Admin can book someone onto a finished event
 
