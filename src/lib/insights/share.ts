@@ -15,7 +15,7 @@ export function shareSummary(
   const link = `${origin.replace(/\/$/, "")}${path}`;
   const scope = data.scope.kind === "region" ? "Region" : "Your cell";
   const type = data.filters.category || "all types";
-  const tabLabel: Record<string, string> = { people: "People", reach: "Reach", activity: "Activity", where: "Who and where", pipeline: "Pipeline", feedback: "Feedback" };
+  const tabLabel: Record<string, string> = { people: "People", reach: "Reach", activity: "Activity", where: "Who and where", pipeline: "Feeds", feedback: "Feedback" };
   const content = tab === "people"
     ? `${extras?.peopleEvents ?? 0} events with attendees · ${extras?.peopleAttendees ?? 0} attendee places`
     : tab === "reach"
@@ -25,7 +25,9 @@ export function shareSummary(
         : tab === "where"
           ? data.byCategory.map((row) => `${row.label}: ${row.count}`).join(" · ") || "No event type activity"
           : tab === "pipeline"
-            ? `${data.funnel.scraped} scraped · ${data.funnel.pending} pending · ${data.funnel.published} published · ${data.funnel.discarded} discarded`
+            ? data.feedSites.length
+              ? data.feedSites.slice(0, 5).map((site) => `${site.host}: ${site.failed} failed, ${site.empty} empty`).join(" · ")
+              : "Every feed brought events"
             : tab === "feedback"
               ? `${extras?.feedbackTotal ?? 0} member ratings`
               : `${data.kpis.attendClicks} Attend clicks · ${pctLabel(data.kpis.attendanceRate)} attendance · ${data.kpis.eventsPublished} published events`;

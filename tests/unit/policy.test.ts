@@ -65,8 +65,9 @@ describe("exports and insights", () => {
     expect(insightsScope(member)).toBeNull();
   });
 
-  it("pins a cell leader to their own cell even if they ask for another", () => {
-    expect(insightsScope(leader, "c2")).toEqual({ kind: "cell", cellId: "c1" });
+  it("lets a cell leader see the region, or one cell when they pick it", () => {
+    expect(insightsScope(leader)).toEqual({ kind: "region" });
+    expect(insightsScope(leader, "c2")).toEqual({ kind: "cell", cellId: "c2" });
     expect(canSeeAttendee(leader, "c1")).toBe(true);
     expect(canSeeAttendee(leader, "c2")).toBe(false);
   });

@@ -1,5 +1,6 @@
 import type { Category } from "@/lib/constants";
 import type { InsightsScope } from "@/lib/policy";
+import type { FeedSite } from "@/lib/scraper/run-record";
 
 export type PeriodPreset = "30" | "90" | "year" | "custom";
 export type InsightsFormat = "" | "online" | "inperson";
@@ -115,6 +116,7 @@ export type ScraperRow = {
   failedFeeds: number;
 };
 
+
 export type InsightsData = {
   generatedAt: string;
   schemaVersion: 1;
@@ -135,6 +137,7 @@ export type InsightsData = {
   byCell: NamedCount[];
   heatmap: HeatCell[];
   funnel: Funnel;
+  feedSites: FeedSite[];
   scraperRuns: ScraperRow[];
   topEvents: TopEvent[];
 };

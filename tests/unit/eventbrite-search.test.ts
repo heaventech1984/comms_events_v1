@@ -28,7 +28,7 @@ describe("Eventbrite search discovery", () => {
     const [discovered] = forceEventbritePending([event]);
     expect(discovered).toMatchObject({ sourceKey: event.sourceKey, forcePending: true });
     expect(scrapeDecision(null, "WHITELIST", discovered)).toEqual({ action: "create", status: "PENDING" });
-    expect(scrapeDecision(null, "BLACKLIST", discovered)).toEqual({ action: "create", status: "DISCARDED" });
+    expect(scrapeDecision(null, "BLACKLIST", discovered)).toEqual({ action: "create", status: "PENDING" });
   });
 
   it("ignores search results for events that have already ended", () => {

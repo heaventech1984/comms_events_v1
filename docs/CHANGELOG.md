@@ -6,7 +6,7 @@ A **changelog** is a dated notebook of “what we put on the noticeboard,” not
 
 | Where | What people open | Code |
 | --- | --- | --- |
-| Oracle (runs `experiment`) | https://132.145.68.166.sslip.io | Newest app change in this file: *Read a plain-text robots note* |
+| Oracle (runs `experiment`) | https://132.145.68.166.sslip.io | Newest app change in this file: *Scraper review and Insights feeds* |
 | Railway (announced demo, auto-deploy paused) | https://commseventsv1-production.up.railway.app | Last Postgres build. It does not include the 28 Oct notes. |
 
 `package.json` stays `1.0.0` until a numbered church release.
@@ -16,6 +16,14 @@ Git history is the source of truth. Smoke checklists live in [`REVIEW.md`](REVIE
 Style later: [Keep a Changelog](https://keepachangelog.com/).
 
 ---
+
+## 2026-12-03 — Scraper review and Insights feeds
+
+- The scraper page no longer has organisation whitelist or blacklist. A new scraped event waits in Pending.
+- Pages used to add events, and each recent run, stay closed until opened. Last scrape and an open run can show the new, skipped, failed, and empty listings.
+- Luma is no longer a scraper site. Events already saved from Luma stay.
+- A cell leader sees Insights the same way an admin does.
+- The Pipeline tab is now Feeds: sites whose pages failed or came back empty, with what went wrong and a next step.
 
 ## 2026-12-03 — Read a plain-text robots note
 

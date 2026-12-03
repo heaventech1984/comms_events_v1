@@ -20,6 +20,7 @@ import { scrapeLockAcquired, scrapeLockUntil } from "@/lib/scraper/lock";
 import { fetchLiveEvents, parseScrapedBody, type FetchLike } from "@/lib/scraper/live-adapter";
 import { discoverCalendarLinks, eventsFromMicrodata } from "@/lib/scraper/microdata";
 import { eventsFromMslHtml, parseMslTimeRange } from "@/lib/scraper/msl";
+import { encodeRunRecord, feedSiteReport, nextStepFor, parseRunRecord } from "@/lib/scraper/run-record";
 import { stripHtml } from "@/lib/scraper/text";
 import { londonDate, londonParts } from "@/lib/time";
 import type { ScrapedEvent } from "@/lib/scraper/types";
@@ -107,9 +108,9 @@ describe("scrapeDecision", () => {
     });
   });
 
-  it("applies org rules only on insert", () => {
-    expect(scrapeDecision(null, "WHITELIST")).toEqual({ action: "create", status: "PUBLISHED" });
-    expect(scrapeDecision(null, "BLACKLIST")).toEqual({ action: "create", status: "DISCARDED" });
+  it("leaves every new listing in Pending", () => {
+    expect(scrapeDecision(null, "WHITELIST")).toEqual({ action: "create", status: "PENDING" });
+    expect(scrapeDecision(null, "BLACKLIST")).toEqual({ action: "create", status: "PENDING" });
     expect(scrapeDecision(undefined, "STANDARD")).toEqual({ action: "create", status: "PENDING" });
   });
 
@@ -1170,5 +1171,42 @@ END:VCALENDAR`
     expect(text).toMatch(/birminghamcathedral\.com/);
     expect(text).toMatch(/meetup\.com/);
     expect(text).toMatch(/demo fixtures/);
+  });
+});
+
+describe("scrape run record", () => {
+  it("reads an older feed list and a newer record that keeps listing names", () => {
+    const older = parseRunRecord(JSON.stringify([{ url: "https://www.bcusu.com/whats-on/", ok: false, eventCount: 0, error: "robots.txt returned HTTP 406" }]));
+    expect(older.namesKept).toBe(false);
+    expect(older.feeds).toHaveLength(1);
+    const note = { title: "Open Mic", startsAt: "2026-12-08T19:00:00.000Z", url: "https://www.bcusu.com/events/1/", host: "bcusu.com", outcome: "new" as const };
+    const newer = parseRunRecord(encodeRunRecord([{ url: "https://www.bcusu.com/whats-on/", ok: true, eventCount: 1 }], [note]));
+    expect(newer.namesKept).toBe(true);
+    expect(newer.listings[0]?.title).toBe("Open Mic");
+  });
+
+  it("groups failed and empty pages by site and suggests a next step", () => {
+    expect(nextStepFor("The event page returned HTTP 404.")).toMatch(/gone/i);
+    const sites = feedSiteReport([
+      {
+        startedAt: new Date("2026-12-03T20:00:00Z"),
+        sourceResults: JSON.stringify([
+          { url: "https://www.meetup.com/one/", ok: true, eventCount: 12 },
+          { url: "https://www.meetup.com/two/", ok: false, eventCount: 0, error: "Timed out." },
+          { url: "https://www.bcusu.com/eventscalendar/", ok: true, eventCount: 0, error: "No calendar events in this response." }
+        ])
+      },
+      {
+        startedAt: new Date("2026-12-02T20:00:00Z"),
+        sourceResults: JSON.stringify([
+          { url: "https://www.meetup.com/two/", ok: false, eventCount: 0, error: "Timed out." }
+        ])
+      }
+    ]);
+    expect(sites.map((site) => site.host)).toEqual(["meetup.com", "bcusu.com"]);
+    expect(sites[0]).toMatchObject({ failed: 1, empty: 0 });
+    expect(sites[0]?.pages).toHaveLength(1);
+    expect(sites[1]?.empty).toBe(1);
+    expect(sites[1]?.nextStep).toMatch(/no listings/i);
   });
 });

@@ -4,23 +4,15 @@ import { prisma } from "@/lib/db";
 import { getSettings, persistCleanPriorityUrls } from "@/lib/settings";
 import { ALLOWED_HOSTS } from "@/lib/scraper/allowlist";
 import { buildCoverageReport, type CoverageDay, type CoverageWindow } from "@/lib/scraper/coverage-report";
-import { droppedPriorityUrlMessage } from "@/lib/scraper/priority-copy";
+import { droppedPriorityUrlMessage, runFinishedSummary } from "@/lib/scraper/priority-copy";
+import { parseRunRecord } from "@/lib/scraper/run-record";
+import { RecentRuns } from "@/components/ScrapeResultCard";
 import { notesNeedTypeReview } from "@/lib/scraper/type-review";
 import { ScraperForm } from "@/components/ScraperForm";
 import { addDays, formatDateTime, londonDate, londonParts } from "@/lib/time";
 import { SCRAPER_CATEGORIES, type ScraperCategory } from "@/lib/constants";
-import type { SourceResult } from "@/lib/scraper/live-adapter";
 import type { ScrapedEvent } from "@/lib/scraper/types";
 import { ScraperSourceHistory } from "@/components/ScraperSourceHistory";
-
-function safeSources(raw: string): SourceResult[] {
-  try {
-    const parsed = JSON.parse(raw || "[]") as SourceResult[];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
 
 async function loadCoverageEvents(): Promise<ScrapedEvent[]> {
   const now = new Date();
@@ -103,7 +95,6 @@ export default async function ScraperPage() {
   const user = await requireUser(["admin"]);
   const cleaned = await persistCleanPriorityUrls(user.id);
   const settings = await getSettings();
-  const orgs = await prisma.organisation.findMany({ orderBy: { name: "asc" } });
   const runs = await prisma.scraperRun.findMany({ orderBy: { startedAt: "desc" }, take: 8 });
   const droppedNotice = droppedPriorityUrlMessage(cleaned.dropped);
   const coverageEvents = await loadCoverageEvents();
@@ -136,7 +127,6 @@ export default async function ScraperPage() {
       </div>
       <ScraperForm
         settings={settings}
-        organisations={orgs}
         allowedHosts={[...ALLOWED_HOSTS].sort()}
         notice={droppedNotice}
       />
@@ -184,78 +174,38 @@ export default async function ScraperPage() {
         <DayTable days={coverage.nextWeek.days} showEmpty={false} />
       </section>
 
-      <section>
+      <section className="stack">
         <h2>Recent runs</h2>
-        {runs.length === 0 ? <p className="muted">No runs yet.</p> : null}
-        <div className="table-wrap">
-          <table className="data stack-sm">
-            <thead>
-              <tr>
-                <th>When</th>
-                <th>Trigger</th>
-                <th>Status</th>
-                <th>Created</th>
-                <th>Updated</th>
-                <th>Skipped</th>
-                <th>Feeds</th>
-              </tr>
-            </thead>
-            <tbody>
-              {runs.map((run) => {
-                const sources = safeSources(run.sourceResults);
-                const failed = sources.filter((s) => !s.ok).length;
-                return (
-                  <tr key={run.id}>
-                    <td className="date" data-label="When">
-                      {formatDateTime(run.startedAt)}
-                    </td>
-                    <td data-label="Trigger">{run.trigger.toLowerCase()}</td>
-                    <td data-label="Status">{run.status}</td>
-                    <td className="num" data-label="Created">
-                      {run.createdCount}
-                    </td>
-                    <td className="num" data-label="Updated">
-                      {run.updatedCount}
-                    </td>
-                    <td className="num" data-label="Skipped">
-                      {run.skippedHumanEdited}
-                    </td>
-                    <td data-label="Feeds">
-                      {sources.length === 0 ? (
-                        "Demo harvest only"
-                      ) : (
-                        <ul className="stack-sm scrape-feed-list">
-                          {failed ? (
-                            <li className="muted">
-                              {sources.length - failed} ok, {failed} failed
-                            </li>
-                          ) : null}
-                          {sources.map((source) => (
-                            <li key={`${run.id}-${source.url}`}>
-                              <span className="muted">
-                                {source.ok ? `${source.eventCount} ${source.label ? "links" : "events"}` : source.error ?? "failed"}
-                              </span>
-                              {" · "}
-                              <a href={source.url} target="_blank" rel="noreferrer">
-                                {(() => {
-                                  try {
-                                    return source.label ?? new URL(source.url).hostname.replace(/^www\./, "");
-                                  } catch {
-                                    return source.url;
-                                  }
-                                })()}
-                              </a>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <p className="muted">Each run stays closed. Open one to see the same summary as Last scrape.</p>
+        <RecentRuns
+          runs={runs.map((run) => {
+            const record = parseRunRecord(run.sourceResults);
+            return {
+              id: run.id,
+              when: formatDateTime(run.startedAt),
+              trigger: run.trigger.toLowerCase(),
+              status: run.status,
+              created: run.createdCount,
+              updated: run.updatedCount,
+              skipped: run.skippedHumanEdited,
+              summary: runFinishedSummary({
+                createdCount: run.createdCount,
+                updatedCount: run.updatedCount,
+                publishedCount: run.publishedCount,
+                discardedByRule: run.discardedByRule,
+                leftPending: run.leftPending,
+                skippedHumanEdited: run.skippedHumanEdited,
+                droppedDisabledCategory: run.droppedDisabledCategory,
+                droppedNearDupe: run.droppedNearDupe,
+                droppedGeo: run.droppedGeo,
+                sources: record.feeds
+              }),
+              feeds: record.feeds,
+              listings: record.listings,
+              namesKept: record.namesKept
+            };
+          })}
+        />
       </section>
     </main>
   );

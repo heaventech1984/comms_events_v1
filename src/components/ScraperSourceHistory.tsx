@@ -14,8 +14,8 @@ export function ScraperSourceHistory({ rows, allowedHosts }: { rows: { id: strin
     setBusy(null);
     setMessage(result.ok ? (action === "add" ? "Added to recurring feeds." : "Allowlist review request recorded.") : result.error);
   }
-  return <section className="card stack" data-testid="scraper-source-history">
-    <h2>Pages used to add events</h2>
+  return <details className="card stack scrape-run" data-testid="scraper-source-history">
+    <summary>Pages used to add events</summary>
     <p className="muted">These pages were submitted through Add from a page. Public pages stay one-off unless an admin adds them here.</p>
     {message ? <StatusBanner message={message} kind={message.includes("recorded") || message.includes("Added") ? "info" : "error"} /> : null}
     {urls.length ? <ul>{urls.map((url) => {
@@ -25,5 +25,5 @@ export function ScraperSourceHistory({ rows, allowedHosts }: { rows: { id: strin
         {canAdd ? <button type="button" disabled={busy === url} onClick={() => void act(url, "add")}>Add to recurring feeds</button> : <button type="button" disabled={busy === url} onClick={() => void act(url, "request")}>Request allowlist review</button>}
       </li>;
     })}</ul> : <p className="muted">No page imports recorded yet.</p>}
-  </section>;
+  </details>;
 }

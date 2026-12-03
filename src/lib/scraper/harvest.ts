@@ -14,6 +14,8 @@ export type HarvestSelection = {
   droppedDisabledCategory: number;
   /** Cross-host near-duplicates dropped after sourceKey first-wins. */
   droppedNearDupe: number;
+  droppedDisabled: ScrapedEvent[];
+  droppedNear: ScrapedEvent[];
 };
 
 /** Lowercase letters/digits only — for cross-host title match. */
@@ -34,17 +36,18 @@ export function isNearDuplicate(a: ScrapedEvent, b: ScrapedEvent): boolean {
 export function collapseNearDuplicates(events: ScrapedEvent[]): {
   events: ScrapedEvent[];
   droppedNearDupe: number;
+  dropped: ScrapedEvent[];
 } {
   const kept: ScrapedEvent[] = [];
-  let droppedNearDupe = 0;
+  const dropped: ScrapedEvent[] = [];
   for (const event of events) {
     if (kept.some((row) => isNearDuplicate(row, event))) {
-      droppedNearDupe += 1;
+      dropped.push(event);
       continue;
     }
     kept.push(event);
   }
-  return { events: kept, droppedNearDupe };
+  return { events: kept, droppedNearDupe: dropped.length, dropped };
 }
 
 /**
@@ -58,11 +61,11 @@ export function selectHarvestEvents(
   enabled: Set<Category>
 ): HarvestSelection {
   const byKey = new Map<string, ScrapedEvent>();
-  let droppedDisabledCategory = 0;
+  const droppedDisabled: ScrapedEvent[] = [];
 
   const take = (event: ScrapedEvent, overwrite: boolean) => {
     if (!event.needsTypeReview && !enabled.has(event.category)) {
-      droppedDisabledCategory += 1;
+      droppedDisabled.push(event);
       return;
     }
     if (!overwrite && byKey.has(event.sourceKey)) return;
@@ -75,7 +78,9 @@ export function selectHarvestEvents(
   const collapsed = collapseNearDuplicates([...byKey.values()]);
   return {
     events: collapsed.events.slice(0, RUN_EVENT_CAP),
-    droppedDisabledCategory,
-    droppedNearDupe: collapsed.droppedNearDupe
+    droppedDisabledCategory: droppedDisabled.length,
+    droppedNearDupe: collapsed.droppedNearDupe,
+    droppedDisabled,
+    droppedNear: collapsed.dropped
   };
 }

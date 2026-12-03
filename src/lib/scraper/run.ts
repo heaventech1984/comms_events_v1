@@ -20,6 +20,7 @@ import {
 } from "./detail-time";
 import { parseScrapeRadiusMiles, urlWithinRadius } from "./geo";
 import { fetchLiveEvents, type SourceResult } from "./live-adapter";
+import { encodeRunRecord, listingNote, type ListingNote } from "./run-record";
 import { discoverEventbriteUrls, forceEventbritePending, upcomingEventbriteEvents } from "./eventbrite-search";
 import { parseEventbriteSearchConfig, shouldRunEventbriteSearch } from "./eventbrite-settings";
 import { claimScrapeLock, releaseScrapeLock } from "./lock";
@@ -47,6 +48,7 @@ export async function runScraper(opts: {
     skippedHumanEdited: 0
   };
   let sources: SourceResult[] = [];
+  let listings: ListingNote[] = [];
 
   try {
     const run = await prisma.scraperRun.create({
@@ -76,7 +78,7 @@ export async function runScraper(opts: {
     }
 
     const live = eventbriteOnly
-      ? { events: [], sources: [] as SourceResult[], droppedGeo: 0 }
+      ? { events: [], sources: [] as SourceResult[], droppedGeo: 0, dropped: [] }
       : await fetchLiveEvents(urls, { radiusMiles });
     const eventbriteConfig = parseEventbriteSearchConfig(settings?.eventbriteSearchConfig);
     const searchEventbrite = eventbriteOnly
@@ -87,11 +89,12 @@ export async function runScraper(opts: {
       : await discoverEventbriteUrls(undefined, fetch, eventbriteConfig);
     const eventbriteLive = eventbriteDiscovery.urls.length
       ? await fetchLiveEvents(eventbriteDiscovery.urls, { radiusMiles })
-      : { events: [], sources: [], droppedGeo: 0 };
+      : { events: [], sources: [], droppedGeo: 0, dropped: [] };
     // Search-discovered Eventbrite pages always enter Pending for a human check.
     const eventbriteEvents = forceEventbritePending(upcomingEventbriteEvents(eventbriteLive.events));
     sources = [...live.sources, ...eventbriteDiscovery.sources, ...eventbriteLive.sources];
     const droppedGeo = live.droppedGeo + eventbriteLive.droppedGeo;
+    const geoDropped = [...live.dropped, ...eventbriteLive.dropped];
     const harvest = selectHarvestEvents(
       [...live.events, ...eventbriteEvents],
       eventbriteOnly ? [] : fixtureEvents(),
@@ -128,6 +131,11 @@ export async function runScraper(opts: {
     }
     const droppedDisabledCategory = harvest.droppedDisabledCategory;
     const droppedNearDupe = harvest.droppedNearDupe;
+    listings = [
+      ...geoDropped.map((event) => listingNote(event, "outside-miles")),
+      ...harvest.droppedDisabled.map((event) => listingNote(event, "type-off")),
+      ...harvest.droppedNear.map((event) => listingNote(event, "near-duplicate"))
+    ];
 
     const organisations = await prisma.organisation.findMany();
     const orgByKey = new Map(organisations.map((o) => [o.nameKey, o]));
@@ -191,6 +199,7 @@ export async function runScraper(opts: {
       if (decision.action === "skip-discarded") continue;
       if (decision.action === "skip-human-edited") {
         counts.skippedHumanEdited += 1;
+        if (existingEvent) listings.push(listingNote(existingEvent, "edited"));
         continue;
       }
       if (decision.action === "update" && existingEvent) {
@@ -211,6 +220,7 @@ export async function runScraper(opts: {
         }
       });
       counts.createdCount += 1;
+      listings.push(listingNote(incoming, "new"));
     }
 
     if (!eventbriteOnly) await dropEndedStars();
@@ -221,7 +231,7 @@ export async function runScraper(opts: {
         droppedGeo,
         droppedNearDupe,
         droppedDisabledCategory,
-        sourceResults: JSON.stringify(sources),
+        sourceResults: encodeRunRecord(sources, listings),
         status: "OK",
         finishedAt: new Date()
       }
@@ -237,6 +247,7 @@ export async function runScraper(opts: {
       id: runId,
       ...counts,
       sources,
+      listings,
       droppedDisabledCategory,
       droppedNearDupe,
       droppedGeo,
@@ -250,7 +261,7 @@ export async function runScraper(opts: {
         data: {
           status: "ERROR",
           errorText: message,
-          sourceResults: JSON.stringify(sources),
+          sourceResults: encodeRunRecord(sources, listings),
           finishedAt: new Date()
         }
       });

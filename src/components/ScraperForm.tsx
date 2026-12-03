@@ -17,6 +17,9 @@ import {
   type EventbriteSearchConfig
 } from "@/lib/scraper/eventbrite-settings";
 import { StatusBanner } from "./StatusBanner";
+import { ScrapeResultCard } from "./ScrapeResultCard";
+import type { SourceResult } from "@/lib/scraper/live-adapter";
+import type { ListingNote } from "@/lib/scraper/run-record";
 
 type Settings = {
   locationLabel: string;
@@ -29,12 +32,10 @@ type Settings = {
 
 export function ScraperForm({
   settings,
-  organisations,
   allowedHosts,
   notice
 }: {
   settings: Settings;
-  organisations: { id: string; name: string; status: string }[];
   allowedHosts: string[];
   notice?: string | null;
 }) {
@@ -45,7 +46,8 @@ export function ScraperForm({
   const [kind, setKind] = useState<"info" | "error">("info");
   const [running, setRunning] = useState(false);
   const [runSummary, setRunSummary] = useState<RunFinishedSummary | null>(null);
-  const [orgFilter, setOrgFilter] = useState<"ALL" | "WHITELIST" | "STANDARD" | "BLACKLIST">("ALL");
+  const [runFeeds, setRunFeeds] = useState<SourceResult[]>([]);
+  const [runListings, setRunListings] = useState<ListingNote[]>([]);
   const [eventbriteConfig, setEventbriteConfig] = useState(settings.eventbriteSearchConfig);
   const [searchTerms, setSearchTerms] = useState(settings.eventbriteSearchConfig.terms.join(", "));
   const formedQuery = buildEventbriteSearchQuery(
@@ -55,9 +57,6 @@ export function ScraperForm({
     }),
     new Date()
   );
-  const visibleOrgs =
-    orgFilter === "ALL" ? organisations : organisations.filter((o) => o.status === orgFilter);
-
   useEffect(() => {
     setPriorityText(savedUrls);
   }, [savedUrls]);
@@ -126,7 +125,8 @@ export function ScraperForm({
       droppedDisabledCategory?: number;
       droppedNearDupe?: number;
       droppedGeo?: number;
-      sources?: { url: string; ok: boolean; eventCount: number; error?: string }[];
+      sources?: SourceResult[];
+      listings?: ListingNote[];
     }>("/api/scraper/run", {
       method: "POST"
     });
@@ -139,6 +139,8 @@ export function ScraperForm({
       ...result.data,
       dropped: saved.data.dropped ?? []
     });
+    setRunFeeds(result.data.sources ?? []);
+    setRunListings(result.data.listings ?? []);
     setRunSummary(summary);
     setKind("info");
     setMessage(summary.headline);
@@ -220,64 +222,18 @@ export function ScraperForm({
     router.refresh();
   }
 
-  async function setOrg(id: string, status: string) {
-    const result = await requestJson("/api/organisations", { method: "POST", body: { id, status } });
-    show(result, "Organisation rule saved.");
-  }
-
   return (
     <div className="stack">
       <StatusBanner message={message} kind={kind} />
       {runSummary ? (
         <section className="card scrape-result-card" data-testid="scrape-result-card" aria-live="polite">
-          <h2>Last scrape</h2>
-          <ul className="scrape-result-stats">
-            <li>
-              <strong>{runSummary.created}</strong> new
-            </li>
-            <li>
-              <strong>{runSummary.updated}</strong> refreshed
-            </li>
-            <li>
-              <strong>{runSummary.pending}</strong> in Pending
-            </li>
-            <li>
-              <strong>{runSummary.feedsOk}</strong> feeds with events
-            </li>
-            {runSummary.feedsFailed ? (
-              <li>
-                <strong>{runSummary.feedsFailed}</strong> feeds failed
-              </li>
-            ) : null}
-          </ul>
-          {runSummary.topSites.length ? (
-            <p className="scrape-result-sites">
-              <span className="muted">Top sites</span>
-              {runSummary.topSites.map((site) => (
-                <span key={site.host} className="scrape-result-chip">
-                  {site.host} · {site.count}
-                </span>
-              ))}
-            </p>
-          ) : null}
-          {runSummary.details.length ? (
-            <ul className="scrape-result-details muted">
-              {runSummary.details.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          ) : null}
-          <p className="row scrape-result-actions">
-            <a className="button" href="/pending">
-              Open Pending
-            </a>
-            <a className="button secondary" href="/pending?tags=In%20Person">
-              In person only
-            </a>
-            <a className="button secondary" href="/pending?types=Faith">
-              Faith only
-            </a>
-          </p>
+          <ScrapeResultCard
+            title="Last scrape"
+            summary={runSummary}
+            feeds={runFeeds}
+            listings={runListings}
+            namesKept
+          />
         </section>
       ) : null}
       <form className="card stack" onSubmit={save}>
@@ -446,63 +402,6 @@ export function ScraperForm({
           After a run, review <a href="/pending">pending events</a>. A failed feed does not stop the others.
         </p>
       </form>
-      <section className="card">
-        <h2>Organisations</h2>
-        <p className="muted">Colour chips mark the rule. Filter to focus the list.</p>
-        <div className="org-filter-row" role="group" aria-label="Filter organisations by rule">
-          {(
-            [
-              ["ALL", "All"],
-              ["WHITELIST", "Whitelist"],
-              ["STANDARD", "Standard"],
-              ["BLACKLIST", "Blacklist"]
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={`chip org-chip org-${id.toLowerCase()}`}
-              aria-pressed={orgFilter === id}
-              data-on={orgFilter === id ? "true" : undefined}
-              onClick={() => setOrgFilter(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="table-wrap" style={{ border: 0, boxShadow: "none", borderRadius: 0 }}>
-          <table className="data stack-sm">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Rule</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleOrgs.map((org) => (
-                <tr key={org.id}>
-                  <td data-label="Name">
-                    <span className={`org-status-dot org-${org.status.toLowerCase()}`} aria-hidden="true" />
-                    {org.name}
-                  </td>
-                  <td data-label="Rule">
-                    <select
-                      aria-label={`Organisation rule for ${org.name}`}
-                      defaultValue={org.status}
-                      onChange={(e) => setOrg(org.id, e.target.value)}
-                    >
-                      <option value="WHITELIST">Whitelist (auto-publish)</option>
-                      <option value="STANDARD">Standard (pending)</option>
-                      <option value="BLACKLIST">Blacklist (discard)</option>
-                    </select>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {visibleOrgs.length === 0 ? <p className="muted">No organisations in this filter.</p> : null}
-      </section>
     </div>
   );
 }

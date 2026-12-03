@@ -187,12 +187,12 @@ export function urlWithinRadius(url: string, radiusMiles: number = DEFAULT_SCRAP
 export function filterLocalEvents(
   events: ScrapedEvent[],
   radiusMiles: number = DEFAULT_SCRAPE_RADIUS_MILES
-): { kept: ScrapedEvent[]; droppedGeo: number } {
+): { kept: ScrapedEvent[]; droppedGeo: number; dropped: ScrapedEvent[] } {
   const kept: ScrapedEvent[] = [];
-  let droppedGeo = 0;
+  const dropped: ScrapedEvent[] = [];
   for (const event of events) {
     if (geoKeepEvent(event, radiusMiles).keep) kept.push(event);
-    else droppedGeo += 1;
+    else dropped.push(event);
   }
-  return { kept, droppedGeo };
+  return { kept, droppedGeo: dropped.length, dropped };
 }

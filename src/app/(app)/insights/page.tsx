@@ -17,7 +17,6 @@ import { FEEDBACK_RATINGS } from "@/lib/constants";
 import {
   ChartCard,
   CellHeatTable,
-  FunnelList,
   Heatmap,
   KpiStrip,
   LineBars,
@@ -25,6 +24,7 @@ import {
   Stacked
 } from "@/components/insights/Charts";
 import { ExportShare } from "@/components/insights/ExportShare";
+import { FeedSites } from "@/components/insights/FeedSites";
 import { formatDate, formatDateTimeRange, londonDate } from "@/lib/time";
 import { addDaysKey, dayKeyOf, formatDayKey, formatDayLabel, mondayOf } from "@/lib/calendar";
 
@@ -425,32 +425,7 @@ export default async function InsightsPage({
 
       {tab === "pipeline" ? (
       <>
-      <ChartCard
-        title="Review pipeline"
-        summary="Scraped events created in this period, and where they ended up. Failed feeds on a run are listed below."
-        table={
-          <CountTable
-            rows={[
-              { key: "s", label: "Scraped", count: data.funnel.scraped },
-              { key: "p", label: "Pending", count: data.funnel.pending },
-              { key: "u", label: "Published", count: data.funnel.published },
-              { key: "d", label: "Discarded", count: data.funnel.discarded }
-            ]}
-          />
-        }
-      >
-        <FunnelList {...data.funnel} />
-        {data.scraperRuns.length ? (
-          <ul className="muted">
-            {data.scraperRuns.slice(0, 5).map((run) => (
-              <li key={run.startedAt}>
-                {run.trigger.toLowerCase()} · created {run.createdCount} · {run.status}
-                {run.failedFeeds ? ` · ${run.failedFeeds} feed${run.failedFeeds === 1 ? "" : "s"} failed` : ""}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </ChartCard>
+      <FeedSites sites={data.feedSites} />
 
       <section className="card">
         <h2>Busiest events</h2>
@@ -681,7 +656,7 @@ const INSIGHT_TABS = [
   { id: "reach", label: "Reach" },
   { id: "activity", label: "Activity" },
   { id: "where", label: "Who and where" },
-  { id: "pipeline", label: "Pipeline" },
+  { id: "pipeline", label: "Feeds" },
   { id: "feedback", label: "Feedback" }
 ] as const;
 

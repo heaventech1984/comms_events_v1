@@ -59,13 +59,15 @@ export function canViewInsights(actor: Actor): boolean {
 export type InsightsScope = { kind: "region" } | { kind: "cell"; cellId: string };
 
 /**
- * Admin sees the region, or one cell when they pick it. A cell leader is always pinned to their
- * own cell, whatever cell they ask for. Members get null and must be refused.
+ * Admin and cell leader see the region, or one cell when they pick it.
+ * Members get null and must be refused.
  */
 export function insightsScope(actor: Actor, requestedCellId?: string | null): InsightsScope | null {
   if (!canViewInsights(actor)) return null;
-  if (actor.role === "cell leader") return { kind: "cell", cellId: actor.cellId! };
-  return requestedCellId ? { kind: "cell", cellId: requestedCellId } : { kind: "region" };
+  if (actor.role === "admin" || actor.role === "cell leader") {
+    return requestedCellId ? { kind: "cell", cellId: requestedCellId } : { kind: "region" };
+  }
+  return null;
 }
 
 export function canManageMembers(actor: Actor): boolean {

@@ -2,6 +2,7 @@ import { CATEGORIES } from "@/lib/constants";
 import { addDaysKey, dayKeyOf, formatDayKey, mondayOf, type DayKey } from "@/lib/calendar";
 import { londonDate, londonParts, londonWeekday } from "@/lib/time";
 import type { InsightsScope } from "@/lib/policy";
+import { feedSiteReport, parseRunRecord } from "@/lib/scraper/run-record";
 import type {
   Funnel,
   HeatCell,
@@ -212,6 +213,7 @@ export function aggregateInsights(
     byCell,
     heatmap,
     funnel: funnelFor(raw.events.filter((e) => eventMatches(e, filters)), filters.from, filters.to),
+    feedSites: feedSiteReport(raw.runs),
     scraperRuns: raw.runs
       .filter((r) => inWindow(r.startedAt, filters.from, filters.to))
       .map((r) => ({
@@ -226,13 +228,7 @@ export function aggregateInsights(
 }
 
 function failedFeedCount(raw?: string): number {
-  if (!raw) return 0;
-  try {
-    const parsed = JSON.parse(raw) as { ok?: boolean }[];
-    return Array.isArray(parsed) ? parsed.filter((row) => row && row.ok === false).length : 0;
-  } catch {
-    return 0;
-  }
+  return parseRunRecord(raw).feeds.filter((row) => row && row.ok === false).length;
 }
 
 /** Reach, Showing up, and Room & sharing for a recent day count. Charts keep their own window. */

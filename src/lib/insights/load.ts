@@ -19,7 +19,7 @@ export async function loadRawInsights(scope: InsightsScope, filters: InsightsFil
     prisma.scraperRun.findMany({
       where: { startedAt: { gte: filters.from, lt: filters.to } },
       orderBy: { startedAt: "desc" },
-      take: 20
+      take: 120
     }),
     prisma.user.findMany({
       where: cellFilter ? { cellId: cellFilter } : undefined,

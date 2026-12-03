@@ -50,7 +50,7 @@ describe("judgePendingEvent", () => {
     ).toBe("keep");
   });
 
-  it("keeps a cathedral page and opens a single Luma page that has no city", () => {
+  it("keeps a cathedral page, opens one allowlisted page with no city, and leaves Luma alone", () => {
     expect(
       judgePendingEvent(
         {
@@ -61,7 +61,13 @@ describe("judgePendingEvent", () => {
         { enabled: allOn, miles: 10 }
       )
     ).toBe("keep");
-    expect(judgePendingEvent(row, { enabled: allOn, miles: 10 })).toBe("open-page");
+    expect(
+      judgePendingEvent(
+        { ...row, externalUrl: "https://www.skiddle.com/whats-on/birmingham/example/", notes: null },
+        { enabled: allOn, miles: 10 }
+      )
+    ).toBe("open-page");
+    expect(judgePendingEvent(row, { enabled: allOn, miles: 10 })).toBe("keep");
   });
 
   it("reads Birmingham from a page download and then keeps the card", () => {

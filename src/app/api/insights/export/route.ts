@@ -91,8 +91,7 @@ export async function POST(request: NextRequest) {
     } else if (tab === "where") tables = tables.filter((table) => table.name === "By event type" || table.name === "By format" || table.name === "By cell");
     else if (tab === "feedback") tables = tables.filter((table) => table.name === "Member feedback");
     else if (tab === "pipeline") tables = [
-      { name: "Review pipeline", columns: ["Measure", "Count"], rows: [["Scraped", data.funnel.scraped], ["Pending", data.funnel.pending], ["Published", data.funnel.published], ["Discarded", data.funnel.discarded]] },
-      { name: "Scraper runs", columns: ["Started", "Trigger", "Created", "Status", "Failed feeds"], rows: data.scraperRuns.map((run) => [run.startedAt, run.trigger, run.createdCount, run.status, run.failedFeeds]) }
+      { name: "Feeds", columns: ["Site", "Failed", "Empty", "Issue", "Next step"], rows: data.feedSites.map((site) => [site.host, site.failed, site.empty, site.issue, site.nextStep]) }
     ];
   }
   const stamp = data.generatedAt.slice(0, 10);

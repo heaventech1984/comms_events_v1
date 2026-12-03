@@ -55,7 +55,7 @@ export function parseFeedbackQuery(params: Record<string, string | undefined>): 
 }
 
 /**
- * Ratings only — never select comment. Scoped like insights (cell leader = own cell).
+ * Ratings only — never select comment. Scoped like insights (a cell leader sees the same range as an admin).
  */
 export async function loadFeedbackRows(
   scope: InsightsScope,

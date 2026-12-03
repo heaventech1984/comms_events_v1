@@ -29,6 +29,7 @@ export type LiveHarvest = {
   sources: SourceResult[];
   /** Rows removed by Birmingham / West Midlands geo filter. */
   droppedGeo: number;
+  dropped: ScrapedEvent[];
 };
 
 export type FetchLike = (input: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<{
@@ -193,7 +194,7 @@ export async function fetchLiveEvents(
   opts: { fetchFn?: FetchLike; pauseMs?: number; radiusMiles?: number; publicSingleUrl?: boolean } = {}
 ): Promise<LiveHarvest> {
   if (urls.length === 0 || process.env.SCRAPE_LIVE === "0") {
-    return { events: [], sources: [], droppedGeo: 0 };
+    return { events: [], sources: [], droppedGeo: 0, dropped: [] };
   }
   const fetchFn = opts.fetchFn ?? (globalThis.fetch as FetchLike);
   const pause = opts.pauseMs ?? GAP_MS;
@@ -341,5 +342,5 @@ export async function fetchLiveEvents(
   }
 
   const local = filterLocalEvents(events, parseScrapeRadiusMiles(opts.radiusMiles));
-  return { events: local.kept, sources, droppedGeo: local.droppedGeo };
+  return { events: local.kept, sources, droppedGeo: local.droppedGeo, dropped: local.dropped };
 }

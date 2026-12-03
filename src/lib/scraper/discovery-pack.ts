@@ -95,11 +95,6 @@ export const DISCOVERY_PACK: DiscoveryCandidate[] = [
   },
 
   // —— Networking ——
-  {
-    url: "https://luma.com/calendar/cal-S60usgWCdXX9MLP",
-    category: "Professional",
-    label: "Luma reference calendar"
-  },
   { url: `${EB}/networking--events/`, category: "Professional", label: "EB networking" },
   { url: `${EB}/startups--events/`, category: "Professional", label: "EB startups" },
   meetup("networking", "Professional"),
