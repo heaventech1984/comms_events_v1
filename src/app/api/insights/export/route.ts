@@ -18,6 +18,7 @@ import { toCsv, toJson, toTxt, toXlsx } from "@/lib/export-format";
 import { kpisForRecentDays, cellAttendanceTable } from "@/lib/insights/aggregate";
 import { parseRecentDays, parseAttendanceSpan, nextSevenDaysWindow, pastSevenDaysWindow } from "@/lib/insights/period";
 import { prisma } from "@/lib/db";
+import { getSettings } from "@/lib/settings";
 
 export async function POST(request: NextRequest) {
   if (!originAllowed(request)) return rejectOrigin();
@@ -31,7 +32,8 @@ export async function POST(request: NextRequest) {
   const filters = parseInsightsParams(body);
   const feedbackExtra = parseFeedbackQuery(body);
   const raw = await loadRawInsights(scope, filters);
-  const data = aggregateInsights(raw, filters, scope);
+  const settings = await getSettings();
+  const data = aggregateInsights(raw, filters, scope, new Date(), settings.priorityUrls);
   const tab = body.tab ?? "reach";
   if (dataset === "currentTab" || tab === "reach") {
     data.kpis = kpisForRecentDays(raw, filters, parseRecentDays(body.kpi, 30));

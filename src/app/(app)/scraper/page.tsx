@@ -130,6 +130,39 @@ export default async function ScraperPage() {
         allowedHosts={[...ALLOWED_HOSTS].sort()}
         notice={droppedNotice}
       />
+      <section className="stack">
+        <h2>Recent runs</h2>
+        <p className="muted">Each run stays closed. Open one to see the same summary as Last scrape.</p>
+        <RecentRuns
+          runs={runs.map((run) => {
+            const record = parseRunRecord(run.sourceResults);
+            return {
+              id: run.id,
+              when: formatDateTime(run.startedAt),
+              trigger: run.trigger.toLowerCase(),
+              status: run.status,
+              created: run.createdCount,
+              updated: run.updatedCount,
+              skipped: run.skippedHumanEdited,
+              summary: runFinishedSummary({
+                createdCount: run.createdCount,
+                updatedCount: run.updatedCount,
+                publishedCount: run.publishedCount,
+                discardedByRule: run.discardedByRule,
+                leftPending: run.leftPending,
+                skippedHumanEdited: run.skippedHumanEdited,
+                droppedDisabledCategory: run.droppedDisabledCategory,
+                droppedNearDupe: run.droppedNearDupe,
+                droppedGeo: run.droppedGeo,
+                sources: record.feeds
+              }),
+              feeds: record.feeds,
+              listings: record.listings,
+              namesKept: record.namesKept
+            };
+          })}
+        />
+      </section>
       <ScraperSourceHistory rows={importedSources} allowedHosts={[...ALLOWED_HOSTS]} />
 
       <section className="stack" data-testid="scraper-quality-scorecard">
@@ -172,40 +205,6 @@ export default async function ScraperPage() {
 
         <h3>Next 7 days — {coverage.nextWeek.total} events</h3>
         <DayTable days={coverage.nextWeek.days} showEmpty={false} />
-      </section>
-
-      <section className="stack">
-        <h2>Recent runs</h2>
-        <p className="muted">Each run stays closed. Open one to see the same summary as Last scrape.</p>
-        <RecentRuns
-          runs={runs.map((run) => {
-            const record = parseRunRecord(run.sourceResults);
-            return {
-              id: run.id,
-              when: formatDateTime(run.startedAt),
-              trigger: run.trigger.toLowerCase(),
-              status: run.status,
-              created: run.createdCount,
-              updated: run.updatedCount,
-              skipped: run.skippedHumanEdited,
-              summary: runFinishedSummary({
-                createdCount: run.createdCount,
-                updatedCount: run.updatedCount,
-                publishedCount: run.publishedCount,
-                discardedByRule: run.discardedByRule,
-                leftPending: run.leftPending,
-                skippedHumanEdited: run.skippedHumanEdited,
-                droppedDisabledCategory: run.droppedDisabledCategory,
-                droppedNearDupe: run.droppedNearDupe,
-                droppedGeo: run.droppedGeo,
-                sources: record.feeds
-              }),
-              feeds: record.feeds,
-              listings: record.listings,
-              namesKept: record.namesKept
-            };
-          })}
-        />
       </section>
     </main>
   );

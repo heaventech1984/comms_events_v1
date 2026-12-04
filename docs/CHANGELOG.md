@@ -6,7 +6,7 @@ A **changelog** is a dated notebook of “what we put on the noticeboard,” not
 
 | Where | What people open | Code |
 | --- | --- | --- |
-| Oracle (runs `experiment`) | https://132.145.68.166.sslip.io | Newest app change in this file: *Scraper review and Insights feeds* |
+| Oracle (runs `experiment`) | https://132.145.68.166.sslip.io | Newest app change in this file: *Eventbrite only through Brave search* |
 | Railway (announced demo, auto-deploy paused) | https://commseventsv1-production.up.railway.app | Last Postgres build. It does not include the 28 Oct notes. |
 
 `package.json` stays `1.0.0` until a numbered church release.
@@ -16,6 +16,14 @@ Git history is the source of truth. Smoke checklists live in [`REVIEW.md`](REVIE
 Style later: [Keep a Changelog](https://keepachangelog.com/).
 
 ---
+
+## 2026-12-04 — Eventbrite only through Brave search
+
+- Eventbrite category pages are no longer fetched. Brave search still opens single event pages. What's On stays.
+- The old BCU calendar address is dropped if it is still saved.
+- Two links written on one line are read as two feeds.
+- Feeds that need a look hides pages the next run will not fetch.
+- Recent runs sits above Pages used to add events.
 
 ## 2026-12-03 — Scraper review and Insights feeds
 

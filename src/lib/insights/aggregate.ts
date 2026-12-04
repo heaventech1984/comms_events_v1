@@ -2,7 +2,7 @@ import { CATEGORIES } from "@/lib/constants";
 import { addDaysKey, dayKeyOf, formatDayKey, mondayOf, type DayKey } from "@/lib/calendar";
 import { londonDate, londonParts, londonWeekday } from "@/lib/time";
 import type { InsightsScope } from "@/lib/policy";
-import { feedSiteReport, parseRunRecord } from "@/lib/scraper/run-record";
+import { feedSiteReport, parseRunRecord, watchedFeedUrls } from "@/lib/scraper/run-record";
 import type {
   Funnel,
   HeatCell,
@@ -114,7 +114,8 @@ export function aggregateInsights(
   raw: RawInsights,
   filters: InsightsFilters,
   scope: InsightsScope,
-  now = new Date()
+  now = new Date(),
+  extraUrls: string[] = []
 ): InsightsData {
   const publishedAll = raw.events.filter((e) => e.status === "PUBLISHED" && eventMatches(e, filters));
   const published = publishedAll.filter((e) => inWindow(e.startsAt, filters.from, filters.to));
@@ -213,7 +214,7 @@ export function aggregateInsights(
     byCell,
     heatmap,
     funnel: funnelFor(raw.events.filter((e) => eventMatches(e, filters)), filters.from, filters.to),
-    feedSites: feedSiteReport(raw.runs),
+    feedSites: feedSiteReport(raw.runs, watchedFeedUrls(raw.runs, extraUrls)),
     scraperRuns: raw.runs
       .filter((r) => inWindow(r.startedAt, filters.from, filters.to))
       .map((r) => ({

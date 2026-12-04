@@ -18,7 +18,6 @@ export type DiscoveryCandidate = {
   label: string;
 };
 
-const EB = "https://www.eventbrite.co.uk/d/united-kingdom--birmingham";
 const MU = "https://www.meetup.com/find/";
 const AE = "https://allevents.in";
 
@@ -27,14 +26,6 @@ function meetup(keywords: string, category: ScraperCategory, label?: string): Di
     url: `${MU}?keywords=${encodeURIComponent(keywords)}&location=gb--Birmingham`,
     category,
     label: label ?? `Meetup ${keywords}`
-  };
-}
-
-function ebCity(city: string, path: string, category: ScraperCategory, label: string): DiscoveryCandidate {
-  return {
-    url: `https://www.eventbrite.co.uk/d/united-kingdom--${city}/${path}`,
-    category,
-    label
   };
 }
 
@@ -47,16 +38,6 @@ export const DISCOVERY_PACK: DiscoveryCandidate[] = [
     category: "Faith",
     label: "A Church Near You (cathedral parish)"
   },
-  { url: `${EB}/religion-and-spirituality--events/`, category: "Faith", label: "EB Brum religion" },
-  { url: `${EB}/christianity--events/`, category: "Faith", label: "EB Brum christianity" },
-  {
-    url: "https://www.eventbrite.com/d/united-kingdom--birmingham/religion-and-spirituality--events/",
-    category: "Faith",
-    label: "EB.com Brum religion"
-  },
-  ebCity("solihull", "religion-and-spirituality--events/", "Faith", "EB Solihull religion"),
-  ebCity("wolverhampton", "religion-and-spirituality--events/", "Faith", "EB Wolves religion"),
-  ebCity("coventry", "religion-and-spirituality--events/", "Faith", "EB Coventry religion"),
   { url: `${AE}/birmingham-uk/religious`, category: "Faith", label: "Allevents Brum religious" },
   { url: `${AE}/solihull/religious`, category: "Faith", label: "Allevents Solihull religious" },
   { url: `${AE}/coventry/religious`, category: "Faith", label: "Allevents Coventry religious" },
@@ -95,8 +76,6 @@ export const DISCOVERY_PACK: DiscoveryCandidate[] = [
   },
 
   // —— Networking ——
-  { url: `${EB}/networking--events/`, category: "Professional", label: "EB networking" },
-  { url: `${EB}/startups--events/`, category: "Professional", label: "EB startups" },
   meetup("networking", "Professional"),
   meetup("startup", "Professional"),
   meetup("founders", "Professional"),
@@ -104,8 +83,6 @@ export const DISCOVERY_PACK: DiscoveryCandidate[] = [
   meetup("entrepreneur", "Professional"),
 
   // —— Professional ——
-  { url: `${EB}/professional--events/`, category: "Professional", label: "EB professional" },
-  { url: `${EB}/career--events/`, category: "Professional", label: "EB career" },
   { url: `${AE}/birmingham-uk/business`, category: "Professional", label: "Allevents business" },
   meetup("professional", "Professional"),
   meetup("business", "Professional"),
@@ -114,8 +91,6 @@ export const DISCOVERY_PACK: DiscoveryCandidate[] = [
   meetup("finance", "Professional"),
 
   // —— Student ——
-  { url: `${EB}/school--events/`, category: "Social", label: "EB school" },
-  { url: `${EB}/family-and-education--events/`, category: "Social", label: "EB education" },
   { url: `${AE}/birmingham-uk/education`, category: "Social", label: "Allevents education" },
   meetup("student", "Social"),
   meetup("university", "Social"),
@@ -127,17 +102,6 @@ export const DISCOVERY_PACK: DiscoveryCandidate[] = [
     url: `${MU}?source=EVENTS&location=gb--Birmingham&distance=tenMiles`,
     category: "Social",
     label: "Meetup 10 miles"
-  },
-  { url: `${EB}/all-events/`, category: "Social", label: "EB Brum all" },
-  ebCity("solihull", "all-events/", "Social", "EB Solihull all"),
-  ebCity("wolverhampton", "all-events/", "Social", "EB Wolves all"),
-  ebCity("coventry", "all-events/", "Social", "EB Coventry all"),
-  ebCity("dudley", "all-events/", "Social", "EB Dudley all"),
-  ebCity("walsall", "all-events/", "Social", "EB Walsall all"),
-  {
-    url: "https://www.eventbrite.com/d/united-kingdom--birmingham/events/",
-    category: "Social",
-    label: "EB.com Brum events"
   },
   { url: `${AE}/birmingham-uk/all`, category: "Social", label: "Allevents Brum all" },
   { url: `${AE}/birmingham-uk/music`, category: "Social", label: "Allevents music" },
@@ -157,9 +121,6 @@ export const DISCOVERY_PACK: DiscoveryCandidate[] = [
   { url: `${AE}/warwick/all`, category: "Social", label: "Allevents Warwick" },
   { url: `${AE}/stratford-upon-avon/all`, category: "Social", label: "Allevents Stratford" },
   // Far Midlands cities (Stoke / Leicester / Nottingham) dropped — geo quality over volume.
-  { url: `${EB}/performing-and-visual-arts--events/`, category: "Social", label: "EB performing arts" },
-  { url: `${EB}/health--events/`, category: "Social", label: "EB health" },
-  { url: `${EB}/sports-and-fitness--events/`, category: "Social", label: "EB sports" },
   {
     url: "https://www.ticketmaster.co.uk/search?q=birmingham",
     category: "Social",

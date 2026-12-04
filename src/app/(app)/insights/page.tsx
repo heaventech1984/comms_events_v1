@@ -138,7 +138,7 @@ export default async function InsightsPage({
     cellAttendanceDetails[detailKey] = rows;
   }
   for (const rows of Object.values(cellAttendanceDetails)) rows.sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.title.localeCompare(b.title));
-  const data = aggregateInsights(raw, filters, scope);
+  const data = aggregateInsights(raw, filters, scope, now, settings.priorityUrls);
   const kpiNumbers = kpisForRecentDays(raw, filters, kpiDays, now);
   type KpiBreakdown = { cells: { label: string; value: string }[]; members: { label: string; cell: string; value: string }[] };
   const kpiDetails: Record<string, KpiBreakdown> = {};

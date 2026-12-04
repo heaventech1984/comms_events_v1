@@ -131,6 +131,25 @@ export function scrapeUrlAllowed(
   return { ok: true, url };
 }
 
+/** A comma or space before another http(s) address is two feeds, not one path. */
+export function splitFeedUrls(value: string): string[] {
+  return value
+    .split(/\s*(?:,\s*|\s+)(?=https?:\/\/)/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+function standingFeedReason(url: URL): string | null {
+  const host = url.hostname.toLowerCase().replace(/^www\./, "");
+  if (host === "bcusu.com" && url.pathname.replace(/\/+$/, "") === "/eventscalendar") {
+    return "The old BCU calendar has no listings. What's On is the feed.";
+  }
+  if (host === "eventbrite.co.uk" || host === "eventbrite.com") {
+    return "Eventbrite listing pages are read only through Brave search.";
+  }
+  return null;
+}
+
 export function parsePriorityUrls(values: unknown[]): {
   urls: string[];
   rejected: { url: string; reason: string }[];
@@ -139,20 +158,25 @@ export function parsePriorityUrls(values: unknown[]): {
   const rejected: { url: string; reason: string }[] = [];
   const seen = new Set<string>();
   for (const value of values) {
-    const url = String(value).trim();
-    if (!url) continue;
-    if (urls.length >= MAX_PRIORITY_URLS) {
-      rejected.push({ url, reason: `No more than ${MAX_PRIORITY_URLS} Priority URLs.` });
-      continue;
+    for (const url of splitFeedUrls(String(value))) {
+      if (urls.length >= MAX_PRIORITY_URLS) {
+        rejected.push({ url, reason: `No more than ${MAX_PRIORITY_URLS} Priority URLs.` });
+        continue;
+      }
+      const allowed = scrapeUrlAllowed(url);
+      if (!allowed.ok) {
+        rejected.push({ url, reason: allowed.reason });
+        continue;
+      }
+      const retired = standingFeedReason(allowed.url);
+      if (retired) {
+        rejected.push({ url, reason: retired });
+        continue;
+      }
+      if (seen.has(url)) continue;
+      seen.add(url);
+      urls.push(url);
     }
-    const allowed = scrapeUrlAllowed(url);
-    if (!allowed.ok) {
-      rejected.push({ url, reason: allowed.reason });
-      continue;
-    }
-    if (seen.has(url)) continue;
-    seen.add(url);
-    urls.push(url);
   }
   return { urls, rejected };
 }

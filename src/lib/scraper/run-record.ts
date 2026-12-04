@@ -1,3 +1,5 @@
+import { canonicalEventbriteUrl } from "./eventbrite-search";
+import { frozenDiscoveryUrls } from "./discovery-pack";
 import type { SourceResult } from "./live-adapter";
 
 /** Why a listing was kept as new, or left out of the calendar. */
@@ -104,14 +106,42 @@ export function nextStepFor(error: string): string {
   return "This page did not return events. If the next run fails the same way, take it off the scraper list.";
 }
 
+/** Pages the next run still fetches, plus event links from the latest Brave search. */
+export function watchedFeedUrls(
+  runs: { startedAt: Date; sourceResults?: string | null }[],
+  extraUrls: string[] = []
+): Set<string> {
+  const watched = new Set<string>();
+  for (const url of [...frozenDiscoveryUrls(), ...extraUrls]) watched.add(url.toLowerCase());
+  const newest = [...runs].sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime())[0];
+  if (!newest) return watched;
+  for (const feed of parseRunRecord(newest.sourceResults).feeds) {
+    const canonical = canonicalEventbriteUrl(feed.url);
+    if (!canonical) continue;
+    watched.add(canonical.toLowerCase());
+    watched.add(feed.url.toLowerCase());
+  }
+  return watched;
+}
+
+function feedStillWatched(url: string, watched: Set<string>): boolean {
+  if (watched.has(url.toLowerCase())) return true;
+  const canonical = canonicalEventbriteUrl(url);
+  return canonical ? watched.has(canonical.toLowerCase()) : false;
+}
+
 /** Latest result for each page, then one row per site that failed or came back empty. */
-export function feedSiteReport(runs: { startedAt: Date; sourceResults?: string | null }[]): FeedSite[] {
+export function feedSiteReport(
+  runs: { startedAt: Date; sourceResults?: string | null }[],
+  watched?: Set<string>
+): FeedSite[] {
   const ordered = [...runs].sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
   const seen = new Set<string>();
   const pages: { host: string; url: string; kind: "failed" | "empty"; error: string }[] = [];
   for (const run of ordered) {
     for (const feed of parseRunRecord(run.sourceResults).feeds) {
       if (!feed?.url || seen.has(feed.url)) continue;
+      if (watched && !feedStillWatched(feed.url, watched)) continue;
       seen.add(feed.url);
       const empty = feed.ok && feed.eventCount === 0;
       const failed = !feed.ok;

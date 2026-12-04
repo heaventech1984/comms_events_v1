@@ -20,7 +20,8 @@ import { scrapeLockAcquired, scrapeLockUntil } from "@/lib/scraper/lock";
 import { fetchLiveEvents, parseScrapedBody, type FetchLike } from "@/lib/scraper/live-adapter";
 import { discoverCalendarLinks, eventsFromMicrodata } from "@/lib/scraper/microdata";
 import { eventsFromMslHtml, parseMslTimeRange } from "@/lib/scraper/msl";
-import { encodeRunRecord, feedSiteReport, nextStepFor, parseRunRecord } from "@/lib/scraper/run-record";
+import { encodeRunRecord, feedSiteReport, nextStepFor, parseRunRecord, watchedFeedUrls } from "@/lib/scraper/run-record";
+import { frozenDiscoveryUrls } from "@/lib/scraper/discovery-pack";
 import { stripHtml } from "@/lib/scraper/text";
 import { londonDate, londonParts } from "@/lib/time";
 import type { ScrapedEvent } from "@/lib/scraper/types";
@@ -122,6 +123,33 @@ describe("scrapeDecision", () => {
 });
 
 describe("allowlist", () => {
+  it("splits two links written on one line and keeps a single Meetup search", () => {
+    const split = parsePriorityUrls(["https://www.birminghamcathedral.com/whats-on/, https://www.meetup.com/"]);
+    expect(split.urls).toEqual([
+      "https://www.birminghamcathedral.com/whats-on/",
+      "https://www.meetup.com/"
+    ]);
+    const meetup = parsePriorityUrls(["https://www.meetup.com/find/?keywords=christian&location=gb--Birmingham"]);
+    expect(meetup.urls).toEqual(["https://www.meetup.com/find/?keywords=christian&location=gb--Birmingham"]);
+  });
+
+  it("drops the old BCU calendar and Eventbrite listing pages from the standing feeds", () => {
+    const parsed = parsePriorityUrls([
+      "https://www.bcusu.com/whats-on/",
+      "https://www.bcusu.com/eventscalendar/",
+      "https://www.eventbrite.co.uk/d/united-kingdom--birmingham/all-events/"
+    ]);
+    expect(parsed.urls).toEqual(["https://www.bcusu.com/whats-on/"]);
+    expect(parsed.rejected.map((row) => row.url)).toEqual([
+      "https://www.bcusu.com/eventscalendar/",
+      "https://www.eventbrite.co.uk/d/united-kingdom--birmingham/all-events/"
+    ]);
+    const pack = frozenDiscoveryUrls();
+    expect(pack.some((url) => url.includes("bcusu.com/whats-on"))).toBe(true);
+    expect(pack.some((url) => url.includes("eventbrite."))).toBe(false);
+    expect(scrapeUrlAllowed("https://www.eventbrite.co.uk/e/open-mic-123").ok).toBe(true);
+  });
+
   it("accepts the cathedral what's-on page we use as the starter feed", () => {
     const parsed = parsePriorityUrls([STARTER_PRIORITY_URL]);
     expect(parsed.urls).toEqual([STARTER_PRIORITY_URL]);
@@ -1208,5 +1236,32 @@ describe("scrape run record", () => {
     expect(sites[0]?.pages).toHaveLength(1);
     expect(sites[1]?.empty).toBe(1);
     expect(sites[1]?.nextStep).toMatch(/no listings/i);
+    const watched = watchedFeedUrls([
+      {
+        startedAt: new Date("2026-12-03T21:00:00Z"),
+        sourceResults: JSON.stringify([
+          { url: "https://www.eventbrite.co.uk/e/open-mic-123", ok: false, eventCount: 0, error: "HTTP 405" }
+        ])
+      }
+    ]);
+    const kept = feedSiteReport(
+      [
+        {
+          startedAt: new Date("2026-12-03T21:00:00Z"),
+          sourceResults: JSON.stringify([
+            { url: "https://www.bcusu.com/whats-on/", ok: false, eventCount: 0, error: "Timed out." },
+            { url: "https://www.bcusu.com/eventscalendar/", ok: true, eventCount: 0, error: "No calendar events in this response." },
+            { url: "https://www.eventbrite.co.uk/d/united-kingdom--birmingham/all-events/", ok: false, eventCount: 0, error: "HTTP 405" },
+            { url: "https://www.eventbrite.co.uk/e/open-mic-123", ok: false, eventCount: 0, error: "HTTP 405" }
+          ])
+        }
+      ],
+      watched
+    );
+    const pages = kept.flatMap((site) => site.pages.map((page) => page.url));
+    expect(pages).toContain("https://www.bcusu.com/whats-on/");
+    expect(pages).toContain("https://www.eventbrite.co.uk/e/open-mic-123");
+    expect(pages).not.toContain("https://www.bcusu.com/eventscalendar/");
+    expect(pages.some((url) => url.includes("/d/"))).toBe(false);
   });
 });

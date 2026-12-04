@@ -277,8 +277,9 @@ export function ScraperForm({
             placeholder={`Leave empty for the Birmingham pack only.\nAdd a missing allowlisted feed here, for example:\n${STARTER_PRIORITY_URL}`}
           />
           <span className="muted">
-            Run now always fetches the frozen Birmingham discovery pack first (cathedral, Eventbrite, Meetup,
-            Allevents, Guild, and more — allowlisted hosts only, not the whole open web). This box is only for
+            Run now always fetches the frozen Birmingham discovery pack first (cathedral, Meetup,
+            Allevents, Guild, and more — allowlisted hosts only, not the whole open web). Eventbrite
+            events come from Brave search, not from Eventbrite listing pages. This box is only for
             extras when a useful site is missing. Pack URLs pasted here are ignored on save. Hosts allowed:{" "}
             {allowedHosts.join(", ")}. Meetup example: {MEETUP_BIRMINGHAM_FIND_URL}. After a run, Pending shows
             refreshed place and Event Link when the feed provided them.
