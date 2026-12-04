@@ -2,6 +2,7 @@ import { SCRAPER_CATEGORIES, categoryEnabledKey, type ScraperCategory } from "..
 import { prisma } from "../db";
 import { writeAudit } from "../audit";
 import { scrapeUrlAllowed } from "./allowlist";
+import { robotsPathDisallowed } from "./robots";
 import { looksLikeListingUrl } from "./enrich";
 import { geoKeepEvent, parseScrapeRadiusMiles } from "./geo";
 import { eventsFromJsonLd, extractJsonLdScripts } from "./jsonld";
@@ -96,24 +97,6 @@ export function placeFromDetailHtml(html: string, pageUrl: string): { placeName:
   return { placeName: text || null, lat: null, lng: null };
 }
 
-function pathDisallowed(robots: string, path: string): boolean {
-  const lines = robots.split(/\r?\n/).map((line) => line.trim());
-  let inStar = false;
-  const disallows: string[] = [];
-  for (const line of lines) {
-    if (!line || line.startsWith("#")) continue;
-    const [rawKey, ...rest] = line.split(":");
-    const key = rawKey.trim().toLowerCase();
-    const value = rest.join(":").trim();
-    if (key === "user-agent") {
-      inStar = value === "*";
-      continue;
-    }
-    if (inStar && key === "disallow" && value) disallows.push(value);
-  }
-  return disallows.some((rule) => rule === "/" || path === rule || path.startsWith(rule));
-}
-
 async function readText(fetchFn: FetchLike, url: string): Promise<{ ok: boolean; body: string } | null> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15000);
@@ -191,7 +174,7 @@ export async function filterPendingToSettings(
       robotsCache.set(allowed.url.origin, robots?.ok ? robots.body : robots === null ? null : "");
     }
     const robots = robotsCache.get(allowed.url.origin);
-    if (robots == null || (robots && pathDisallowed(robots, allowed.url.pathname))) continue;
+    if (robots == null || (robots && robotsPathDisallowed(robots, allowed.url))) continue;
     left -= 1;
     pagesOpened += 1;
     const page = await readText(fetchFn, allowed.url.toString());

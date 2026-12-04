@@ -1,5 +1,5 @@
 import { tidyPlaceName } from "../place";
-import { scrapeUrlAllowed, validatePublicImportUrl } from "./allowlist";
+import { scrapeUrlAllowed, validatePublicImportUrl, GAS_STREET_CALENDAR_URL, KINGS_CHURCH_ICAL_URL } from "./allowlist";
 import { inferCategory, TYPE_REVIEW_NOTE, TYPE_WEAK_NOTE } from "./categorise";
 import { withOwnPageClock } from "./detail-time";
 import { inferTags } from "../tags";
@@ -9,6 +9,7 @@ import { parseIcsEvents } from "./ics";
 import { eventsFromJsonLd, extractJsonLdScripts } from "./jsonld";
 import { discoverCalendarLinks, eventsFromMicrodata } from "./microdata";
 import { eventsFromMslHtml } from "./msl";
+import { robotsPathDisallowed } from "./robots";
 import type { ScrapedEvent } from "./types";
 
 export const SCRAPE_USER_AGENT = "GatherBirmingham/1.0 (community-events; +https://commseventsv1-production.up.railway.app)";
@@ -39,34 +40,34 @@ export type FetchLike = (input: string, init?: { headers?: Record<string, string
   text(): Promise<string>;
 }>;
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+const GAS_STREET_DETAIL_CAP = 20;
+
+/** Discover same-host detail pages only from Gas Street's upcoming event list. */
+export function discoverGasStreetEventUrls(html: string, pageUrl: string): string[] {
+  let base: URL;
+  try { base = new URL(pageUrl); } catch { return []; }
+  if (base.origin !== "https://gasstreet.church" || !/^\/fullcalendar\/?$/.test(base.pathname)) return [];
+  const upcoming = /<[^>]*class=["'][^"']*\beventlist--upcoming\b[^"']*["'][^>]*>/i.exec(html);
+  if (!upcoming) return [];
+  const start = upcoming.index + upcoming[0].length;
+  const rest = html.slice(start);
+  const past = /<[^>]*class=["'][^"']*\beventlist--past\b[^"']*["'][^>]*>/i.exec(rest);
+  const section = past ? rest.slice(0, past.index) : rest;
+  const found = new Set<string>();
+  const links = /<a\b[^>]*\bhref\s*=\s*(["'])(.*?)\1[^>]*>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = links.exec(section)) && found.size < GAS_STREET_DETAIL_CAP) {
+    try {
+      const url = new URL(match[2]!, base);
+      if (url.origin !== base.origin || url.search || url.hash || !/^\/fullcalendar\/[A-Za-z0-9-]+\/?$/.test(url.pathname)) continue;
+      found.add(url.toString());
+    } catch { /* Ignore malformed links. */ }
+  }
+  return [...found];
 }
 
-function pathDisallowed(robots: string, path: string): boolean {
-  const lines = robots.split(/\r?\n/).map((l) => l.trim());
-  let inStar = false;
-  const rules: { allow: boolean; specificity: number }[] = [];
-  for (const line of lines) {
-    if (!line || line.startsWith("#")) continue;
-    const [rawKey, ...rest] = line.split(":");
-    const key = rawKey.trim().toLowerCase();
-    const value = rest.join(":").trim();
-    if (key === "user-agent") {
-      inStar = value === "*";
-      continue;
-    }
-    if (inStar && (key === "allow" || key === "disallow") && value) {
-      const terminal = value.endsWith("$");
-      const pattern = terminal ? value.slice(0, -1) : value;
-      const escaped = pattern.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*");
-      if (new RegExp(`^${escaped}${terminal ? "$" : ""}`).test(path)) {
-        rules.push({ allow: key === "allow", specificity: pattern.replaceAll("*", "").length });
-      }
-    }
-  }
-  rules.sort((a, b) => b.specificity - a.specificity || Number(b.allow) - Number(a.allow));
-  return rules[0] ? !rules[0].allow : false;
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function isEventbriteHost(hostname: string): boolean {
@@ -255,7 +256,7 @@ export async function fetchLiveEvents(
         sources.push({ url: raw, ok: false, eventCount: 0, error: robots.error });
         continue;
       }
-      if (robots.body && pathDisallowed(robots.body, url.pathname)) {
+      if (robots.body && robotsPathDisallowed(robots.body, url)) {
         sources.push({
           url: raw,
           ok: false,
@@ -292,6 +293,7 @@ export async function fetchLiveEvents(
           parseScrapedBody(url.toString(), page.contentType, page.body, { fallbackOrganisation: !opts.publicSingleUrl }),
           url.toString()
         );
+        if (url.toString() === KINGS_CHURCH_ICAL_URL) parsed = parsed.filter((event) => event.endsAt > new Date());
 
         // Follow same-host calendar links when the HTML page itself had no events.
         const lowerType = page.contentType.toLowerCase();
@@ -303,7 +305,7 @@ export async function fetchLiveEvents(
             if (!icsAllowed.ok) continue;
             const icsRobots = await robotsOk(icsAllowed.url);
             if (icsRobots.error) continue;
-            if (icsRobots.body && pathDisallowed(icsRobots.body, icsAllowed.url.pathname)) continue;
+            if (icsRobots.body && robotsPathDisallowed(icsRobots.body, icsAllowed.url)) continue;
             fetchedIcs.add(icsUrl);
             if (pause) await sleep(pause);
             try {
@@ -317,6 +319,25 @@ export async function fetchLiveEvents(
             } catch {
               // One ICS miss should not fail the Priority URL.
             }
+          }
+        }
+
+        if (url.toString() === GAS_STREET_CALENDAR_URL && isHtml) {
+          for (const detailUrl of discoverGasStreetEventUrls(page.body, url.toString())) {
+            const detailAllowed = scrapeUrlAllowed(detailUrl);
+            if (!detailAllowed.ok) continue;
+            const detailRobots = await robotsOk(detailAllowed.url);
+            if (detailRobots.error || (detailRobots.body && robotsPathDisallowed(detailRobots.body, detailAllowed.url))) continue;
+            if (pause) await sleep(pause);
+            try {
+              const detailPage = await timedFetch(fetchFn, detailAllowed.url.toString());
+              if (!detailPage.ok || detailPage.body.length > FETCH_BODY_MAX) continue;
+              const detailEvents = decorateScrapedEvents(
+                parseScrapedBody(detailAllowed.url.toString(), detailPage.contentType, detailPage.body, { fallbackOrganisation: true }),
+                detailAllowed.url.toString()
+              ).filter((event) => event.endsAt > new Date());
+              parsed.push(...detailEvents);
+            } catch { /* One event page miss should not fail the calendar source. */ }
           }
         }
 

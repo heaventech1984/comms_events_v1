@@ -45,7 +45,9 @@ export const ALLOWED_HOSTS = new Set([
   "calendar.google.com",
   "outlook.office365.com",
   "cloud.churchsuite.com",
+  "kingschurchbirmingham.churchsuite.com",
   "churchsuite.com",
+  "gasstreet.church",
   "achurchnearyou.com",
   "www.achurchnearyou.com"
 ]);
@@ -55,6 +57,10 @@ export const STARTER_PRIORITY_URL = "https://www.birminghamcathedral.com/whats-o
 
 /** Meetup find page with Birmingham in the location — JSON-LD events, not the bare homepage. */
 export const MEETUP_BIRMINGHAM_FIND_URL = "https://www.meetup.com/find/?location=gb--Birmingham";
+/** Public ChurchSuite iCal embed verified as accessible and permitted by robots.txt. */
+export const KINGS_CHURCH_ICAL_URL = "https://kingschurchbirmingham.churchsuite.com/ical/embed.ics";
+/** Public Gas Street calendar index; individual event pages are discovered with a small cap. */
+export const GAS_STREET_CALENDAR_URL = "https://gasstreet.church/fullcalendar";
 
 /** Wider Birmingham discovery pack — still capped so a bad run cannot fan out forever. */
 export const MAX_PRIORITY_URLS = 100;

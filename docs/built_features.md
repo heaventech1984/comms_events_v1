@@ -6,6 +6,7 @@ When something ships: copy from [`desirables.md`](desirables.md) Open (keeping t
 
 | Id | Date done | Area | Wish (one sentence) | Proof | Visual (optional) |
 | --- | --- | --- | --- | --- | --- |
+| D-034 | 2026-12-04 | Scraper | Add King's Church public iCal and Gas Street upcoming calendar pages to bounded scheduled discovery, respecting robots.txt. | [CHANGELOG - Add King's Church and Gas Street calendars](CHANGELOG.md#2026-12-04---add-kings-church-and-gas-street-calendars-d-034) | - |
 | D-030 | 2026-11-30 | Events / Calendar | Add a manually selected Heaven category, shown in gold and never assigned automatically by the crawler. | [CHANGELOG — Add Heaven as a manual event category](CHANGELOG.md#2026-11-30--add-heaven-as-a-manual-event-category) | — |
 | D-033 | 2026-11-29 | Insights | Show Reach KPI details by cell, provide clickable totals for all cell and member details, include every active role in login counts, and keep cell-specific member details readable. | [CHANGELOG — Reach drilldowns and immediate event feedback](CHANGELOG.md#2026-11-29--reach-drilldowns-collapsible-filters-and-immediate-event-feedback) | — |
 | D-032 | 2026-11-28 | Import | Persist an admin-only, expandable history of imports with the same added and edited member details shown after the current import, using existing audit storage where practical. | [CHANGELOG — Insights drilldowns, login history and import history](CHANGELOG.md#2026-11-28--insights-drilldowns-login-history-and-import-history) | — |

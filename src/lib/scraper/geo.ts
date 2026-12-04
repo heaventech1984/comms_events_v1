@@ -84,6 +84,8 @@ const HOST_PINS = new Map<string, PlacePin>([
   ["www.astonsu.com", { lat: 52.486, lng: -1.888 }],
   ["achurchnearyou.com", BIRMINGHAM_CENTRE],
   ["www.achurchnearyou.com", BIRMINGHAM_CENTRE],
+  ["kingschurchbirmingham.churchsuite.com", BIRMINGHAM_CENTRE],
+  ["gasstreet.church", BIRMINGHAM_CENTRE],
   ["visitbirmingham.com", BIRMINGHAM_CENTRE],
   ["www.visitbirmingham.com", BIRMINGHAM_CENTRE]
 ]);

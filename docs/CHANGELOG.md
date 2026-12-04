@@ -17,6 +17,12 @@ Style later: [Keep a Changelog](https://keepachangelog.com/).
 
 ---
 
+## 2026-12-04 - Add King's Church and Gas Street calendars (D-034)
+
+- Scheduled discovery reads King's Church's public ChurchSuite iCal feed and keeps upcoming events.
+- Gas Street's calendar discovers at most 20 same-host upcoming event pages and reads their event details.
+- robots.txt checks now include query strings, so blocked `?format=ical` endpoints are not fetched.
+
 ## 2026-12-04 — Eventbrite only through Brave search
 
 - Eventbrite category pages are no longer fetched. Brave search still opens single event pages. What's On stays.

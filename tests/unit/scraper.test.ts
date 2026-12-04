@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { scrapeDecision, isUpdatedScrapedRow } from "@/lib/scraper/apply";
 import {
   MEETUP_BIRMINGHAM_FIND_URL,
+  GAS_STREET_CALENDAR_URL,
+  KINGS_CHURCH_ICAL_URL,
   parsePriorityUrls,
   scrapeUrlAllowed,
   STARTER_PRIORITY_URL,
@@ -17,7 +19,7 @@ import { notesNeedTypeReview, settleScrapedType, stripTypeReviewNotes } from "@/
 import { parseIcsDate, parseIcsEvents } from "@/lib/scraper/ics";
 import { eventsFromJsonLd, extractJsonLdScripts } from "@/lib/scraper/jsonld";
 import { scrapeLockAcquired, scrapeLockUntil } from "@/lib/scraper/lock";
-import { fetchLiveEvents, parseScrapedBody, type FetchLike } from "@/lib/scraper/live-adapter";
+import { discoverGasStreetEventUrls, fetchLiveEvents, parseScrapedBody, type FetchLike } from "@/lib/scraper/live-adapter";
 import { discoverCalendarLinks, eventsFromMicrodata } from "@/lib/scraper/microdata";
 import { eventsFromMslHtml, parseMslTimeRange } from "@/lib/scraper/msl";
 import { encodeRunRecord, feedSiteReport, nextStepFor, parseRunRecord, watchedFeedUrls } from "@/lib/scraper/run-record";
@@ -27,6 +29,66 @@ import { londonDate, londonParts } from "@/lib/time";
 import type { ScrapedEvent } from "@/lib/scraper/types";
 import { CATEGORIES, type Category } from "@/lib/constants";
 import { pinnedLookup } from "@/lib/scraper/public-fetch";
+import { robotsPathDisallowed } from "@/lib/scraper/robots";
+
+describe("new church discovery sources", () => {
+  it("allowlists and schedules the verified King’s Church feed and Gas Street calendar", () => {
+    expect(scrapeUrlAllowed(KINGS_CHURCH_ICAL_URL).ok).toBe(true);
+    expect(scrapeUrlAllowed(GAS_STREET_CALENDAR_URL).ok).toBe(true);
+    expect(frozenDiscoveryUrls()).toContain(KINGS_CHURCH_ICAL_URL);
+    expect(frozenDiscoveryUrls()).toContain(GAS_STREET_CALENDAR_URL);
+  });
+
+  it("matches robots rules against query strings while respecting specific allow rules", () => {
+    const robots = "User-agent: *\nDisallow: /*?format=ical\nDisallow: /ical/\nAllow: /ical/*.ics*\n";
+    expect(robotsPathDisallowed(robots, "https://gasstreet.church/fullcalendar/carols?format=ical")).toBe(true);
+    expect(robotsPathDisallowed(robots, "https://gasstreet.church/fullcalendar/carols")).toBe(false);
+    expect(robotsPathDisallowed(robots, "https://example.org/ical/embed.ics")).toBe(false);
+  });
+
+  it("discovers only bounded same-host event links in Gas Street’s upcoming section", () => {
+    const rows = Array.from({ length: 25 }, (_, i) => `<a href="/fullcalendar/event-${i}">Event</a>`).join(" ");
+    const html = `<div class="eventlist eventlist--upcoming">${rows}<a href="https://evil.example/event">External</a></div><div class="eventlist eventlist--past"><a href="/fullcalendar/past-event">Past</a></div>`;
+    const urls = discoverGasStreetEventUrls(html, GAS_STREET_CALENDAR_URL);
+    expect(urls).toHaveLength(20);
+    expect(urls[0]).toBe("https://gasstreet.church/fullcalendar/event-0");
+    expect(urls.some((url) => url.includes("past-event") || url.includes("evil.example"))).toBe(false);
+    expect(discoverGasStreetEventUrls(html, "https://gasstreet.church/another-page")).toEqual([]);
+  });
+
+  it("fetches permitted upcoming Gas Street details but never robots-blocked iCal queries", async () => {
+    const requested: string[] = [];
+    const listing = `<div class="eventlist eventlist--upcoming"><a href="/fullcalendar/carols-2099">Carols</a><a href="/fullcalendar/carols?format=ical">ICS</a></div><div class="eventlist eventlist--past"><a href="/fullcalendar/past">Past</a></div>`;
+    const jsonLd = `<script type="application/ld+json">${JSON.stringify({
+      "@context": "https://schema.org", "@type": "Event", name: "Carols at Gas Street", startDate: "2099-12-06T17:00:00+00:00", endDate: "2099-12-06T19:00:00+00:00", location: { "@type": "Place", name: "Birmingham" }, organizer: { "@type": "Organization", name: "Gas Street Church" }
+    })}</script>`;
+    const fetchFn: FetchLike = async (input) => {
+      requested.push(input);
+      if (input.endsWith("/robots.txt")) return { ok: true, status: 200, headers: { get: () => "text/plain" }, text: async () => "User-agent: *\nDisallow: /*?format=ical\nAllow: /fullcalendar\n" };
+      if (input === GAS_STREET_CALENDAR_URL) return { ok: true, status: 200, headers: { get: () => "text/html" }, text: async () => listing };
+      if (input === "https://gasstreet.church/fullcalendar/carols-2099") return { ok: true, status: 200, headers: { get: () => "text/html" }, text: async () => jsonLd };
+      return { ok: true, status: 200, headers: { get: () => "text/calendar" }, text: async () => "BEGIN:VCALENDAR\nEND:VCALENDAR" };
+    };
+    const harvest = await fetchLiveEvents([
+      GAS_STREET_CALENDAR_URL,
+      "https://gasstreet.church/fullcalendar/carols?format=ical"
+    ], { fetchFn, pauseMs: 0 });
+    expect(requested).toContain("https://gasstreet.church/fullcalendar/carols-2099");
+    expect(requested).not.toContain("https://gasstreet.church/fullcalendar/carols?format=ical");
+    expect(harvest.events.map((event) => event.title)).toEqual(["Carols at Gas Street"]);
+    expect(harvest.sources[0]?.eventCount).toBe(1);
+    expect(harvest.sources[1]?.error).toMatch(/robots\.txt disallows/i);
+  });
+
+  it("keeps only future entries from King’s Church’s ICS feed", async () => {
+    const feed = `BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:future\nSUMMARY:Future Birmingham prayer\nDTSTART:20991206T170000Z\nDTEND:20991206T180000Z\nLOCATION:Birmingham\nEND:VEVENT\nBEGIN:VEVENT\nUID:past\nSUMMARY:Past Birmingham prayer\nDTSTART:20000106T170000Z\nDTEND:20000106T180000Z\nLOCATION:Birmingham\nEND:VEVENT\nEND:VCALENDAR`;
+    const fetchFn: FetchLike = async (input) => input.endsWith("/robots.txt")
+      ? { ok: true, status: 200, headers: { get: () => "text/plain" }, text: async () => "User-agent: *\nDisallow: /\nAllow: /ical/*.ics*\n" }
+      : { ok: true, status: 200, headers: { get: () => "text/calendar" }, text: async () => feed };
+    const harvest = await fetchLiveEvents([KINGS_CHURCH_ICAL_URL], { fetchFn, pauseMs: 0 });
+    expect(harvest.events.map((event) => event.title)).toEqual(["Future Birmingham prayer"]);
+  });
+});
 
 describe("one-off page import URL policy", () => {
   it("allows public HTTPS pages outside the recurring allowlist", () => {

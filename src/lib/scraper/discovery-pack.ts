@@ -2,6 +2,8 @@ import type { ScraperCategory } from "../constants";
 import {
   MAX_PRIORITY_URLS,
   MEETUP_BIRMINGHAM_FIND_URL,
+  KINGS_CHURCH_ICAL_URL,
+  GAS_STREET_CALENDAR_URL,
   STARTER_PRIORITY_URL,
   parsePriorityUrls
 } from "./allowlist";
@@ -30,6 +32,8 @@ function meetup(keywords: string, category: ScraperCategory, label?: string): Di
 }
 
 export const DISCOVERY_PACK: DiscoveryCandidate[] = [
+  { url: KINGS_CHURCH_ICAL_URL, category: "Faith", label: "King's Church calendar" },
+  { url: GAS_STREET_CALENDAR_URL, category: "Faith", label: "Gas Street Church calendar" },
   // —— Christian primary calendars (first — first-wins dedupe) ——
   // Cathedral what’s-on exposes schema.org Event JSON-LD (iCal endpoints return 403 to bots).
   { url: STARTER_PRIORITY_URL, category: "Faith", label: "Cathedral what’s-on" },

@@ -2,6 +2,7 @@ import { addDaysKey, dayKeyOf, formatDayKey } from "../calendar";
 import { prisma } from "../db";
 import { londonDate, londonParts } from "../time";
 import { scrapeUrlAllowed } from "./allowlist";
+import { robotsPathDisallowed } from "./robots";
 import { looksLikeListingUrl } from "./enrich";
 import { FETCH_BODY_MAX } from "./harvest";
 import { eventsFromJsonLd, extractJsonLdScripts } from "./jsonld";
@@ -39,24 +40,6 @@ function sameUrl(a: string, b: string): boolean {
   } catch {
     return a === b;
   }
-}
-
-function pathDisallowed(robots: string, path: string): boolean {
-  const lines = robots.split(/\r?\n/).map((line) => line.trim());
-  let inStar = false;
-  const disallows: string[] = [];
-  for (const line of lines) {
-    if (!line || line.startsWith("#")) continue;
-    const [rawKey, ...rest] = line.split(":");
-    const key = rawKey.trim().toLowerCase();
-    const value = rest.join(":").trim();
-    if (key === "user-agent") {
-      inStar = value === "*";
-      continue;
-    }
-    if (inStar && key === "disallow" && value) disallows.push(value);
-  }
-  return disallows.some((rule) => rule === "/" || path === rule || path.startsWith(rule));
 }
 
 /** A listing gave a day but no clock, and the Event Link is a single page we may open. */
@@ -187,7 +170,7 @@ async function robotsAllow(fetchFn: FetchLike, url: URL, cache: Map<string, stri
   const body = cache.get(url.origin);
   if (body == null) return false;
   if (!body) return true;
-  return !pathDisallowed(body, url.pathname);
+  return !robotsPathDisallowed(body, url);
 }
 
 /**
