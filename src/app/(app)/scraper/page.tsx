@@ -13,6 +13,7 @@ import { addDays, formatDateTime, londonDate, londonParts } from "@/lib/time";
 import { SCRAPER_CATEGORIES, type ScraperCategory } from "@/lib/constants";
 import type { ScrapedEvent } from "@/lib/scraper/types";
 import { ScraperSourceHistory } from "@/components/ScraperSourceHistory";
+import { DISCOVERY_PACK, frozenDiscoveryUrls, MEETUP_SEARCH_GROUPS } from "@/lib/scraper/discovery-pack";
 
 async function loadCoverageEvents(): Promise<ScrapedEvent[]> {
   const now = new Date();
@@ -108,6 +109,17 @@ export default async function ScraperPage() {
   const pendingNeedsType = pendingRows.filter((row) => notesNeedTypeReview(row.notes)).length;
   const latestOk = runs.find((r) => r.status === "OK");
   const importedSources = await prisma.auditLog.findMany({ where: { action: "event.import-from-page" }, orderBy: { at: "desc" }, take: 100, select: { id: true, summary: true } });
+  const builtInSources = DISCOVERY_PACK.filter((feed) => !feed.label.startsWith("Meetup "));
+  const studentFeedLabels = new Set(["Guild of Students events", "BCU SU what's on", "Allevents education"]);
+  const discoverySources = [
+    { label: "Faith and church calendars", feeds: builtInSources.filter((feed) => feed.category === "Faith").map((feed) => feed.label) },
+    { label: "Professional and business", feeds: builtInSources.filter((feed) => feed.category === "Professional").map((feed) => feed.label) },
+    { label: "University and student sites", feeds: builtInSources.filter((feed) => studentFeedLabels.has(feed.label)).map((feed) => feed.label) },
+    {
+      label: "Social, activities, and regional listings",
+      feeds: builtInSources.filter((feed) => feed.category === "Social" && !studentFeedLabels.has(feed.label)).map((feed) => feed.label)
+    }
+  ].filter((group) => group.feeds.length > 0);
 
   return (
     <main className="stack">
@@ -128,6 +140,9 @@ export default async function ScraperPage() {
       <ScraperForm
         settings={settings}
         allowedHosts={[...ALLOWED_HOSTS].sort()}
+        builtInFeedCount={frozenDiscoveryUrls().length}
+        discoverySources={discoverySources}
+        meetupSearchGroups={MEETUP_SEARCH_GROUPS}
         notice={droppedNotice}
       />
       <section className="stack">

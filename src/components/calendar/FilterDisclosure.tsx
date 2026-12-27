@@ -1,3 +1,5 @@
+import React from "react";
+
 export function FilterDisclosure({
   label,
   summary,
@@ -8,7 +10,7 @@ export function FilterDisclosure({
   children: React.ReactNode;
 }) {
   return (
-    <details className="filter-disclosure" open>
+    <details className="filter-disclosure">
       <summary className="filter-disclosure-summary">
         <span>{label}</span>
         <span className="filter-disclosure-state">{summary}</span>

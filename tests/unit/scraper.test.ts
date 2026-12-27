@@ -23,7 +23,7 @@ import { discoverGasStreetEventUrls, fetchLiveEvents, parseScrapedBody, type Fet
 import { discoverCalendarLinks, eventsFromMicrodata } from "@/lib/scraper/microdata";
 import { eventsFromMslHtml, parseMslTimeRange } from "@/lib/scraper/msl";
 import { encodeRunRecord, feedSiteReport, nextStepFor, parseRunRecord, watchedFeedUrls } from "@/lib/scraper/run-record";
-import { frozenDiscoveryUrls } from "@/lib/scraper/discovery-pack";
+import { frozenDiscoveryUrls, MEETUP_SEARCH_GROUPS } from "@/lib/scraper/discovery-pack";
 import { stripHtml } from "@/lib/scraper/text";
 import { londonDate, londonParts } from "@/lib/time";
 import type { ScrapedEvent } from "@/lib/scraper/types";
@@ -50,6 +50,13 @@ describe("new church discovery sources", () => {
     expect(meetupUrls).toContain("https://www.meetup.com/find/?keywords=entrepreneur&location=gb--Birmingham");
     expect(meetupUrls).toContain("https://www.meetup.com/find/?keywords=ai&location=gb--Birmingham");
     expect(meetupUrls.some((url) => /distance=|keywords=$/.test(url))).toBe(false);
+    expect(MEETUP_SEARCH_GROUPS.map((group) => [group.label, group.terms.length])).toEqual([
+      ["Faith", 19],
+      ["Networking", 3],
+      ["Professional", 3],
+      ["Student", 3],
+      ["Social and activities", 8]
+    ]);
   });
 
   it("matches robots rules against query strings while respecting specific allow rules", () => {

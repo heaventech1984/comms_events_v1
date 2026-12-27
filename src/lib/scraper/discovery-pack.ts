@@ -22,25 +22,43 @@ export type DiscoveryCandidate = {
 const AE = "https://allevents.in";
 const MU = "https://www.meetup.com/find/";
 
-function meetup(keywords: string, category: ScraperCategory): DiscoveryCandidate {
+export type MeetupSearchGroup = {
+  label: string;
+  category: ScraperCategory;
+  terms: readonly string[];
+};
+
+export const MEETUP_SEARCH_GROUPS = [
+  {
+    label: "Faith",
+    category: "Faith",
+    terms: [
+      "christian", "church", "prayer", "bible", "bible study", "worship", "gospel", "faith", "jesus",
+      "catholic", "anglican", "baptist", "pentecostal", "evangelical", "sunday service", "youth church",
+      "alpha course", "praise", "fellowship"
+    ]
+  },
+  { label: "Networking", category: "Professional", terms: ["networking", "startup", "entrepreneur"] },
+  { label: "Professional", category: "Professional", terms: ["professional", "business", "tech"] },
+  { label: "Student", category: "Social", terms: ["student", "university", "freshers"] },
+  {
+    label: "Social and activities",
+    category: "Social",
+    terms: ["comedy", "music", "yoga", "board games", "hiking", "book club", "football", "ai"]
+  }
+] satisfies MeetupSearchGroup[];
+
+function meetup(keywords: string, category: ScraperCategory, group: string): DiscoveryCandidate {
   return {
     url: `${MU}?keywords=${encodeURIComponent(keywords)}&location=gb--Birmingham`,
     category,
-    label: `Meetup ${category} · ${keywords}`
+    label: `Meetup ${group} · ${keywords}`
   };
 }
 
-const MEETUP_SEARCHES: DiscoveryCandidate[] = [
-  ...[
-    "christian", "church", "prayer", "bible", "bible study", "worship", "gospel", "faith", "jesus",
-    "catholic", "anglican", "baptist", "pentecostal", "evangelical", "sunday service", "youth church",
-    "alpha course", "praise", "fellowship"
-  ].map((term) => meetup(term, "Faith")),
-  ...["networking", "startup", "entrepreneur"].map((term) => meetup(term, "Professional")),
-  ...["professional", "business", "tech"].map((term) => meetup(term, "Professional")),
-  ...["student", "university", "freshers"].map((term) => meetup(term, "Social")),
-  ...["comedy", "music", "yoga", "board games", "hiking", "book club", "football", "ai"].map((term) => meetup(term, "Social"))
-];
+const MEETUP_SEARCHES: DiscoveryCandidate[] = MEETUP_SEARCH_GROUPS.flatMap((group) =>
+  group.terms.map((term) => meetup(term, group.category, group.label))
+);
 
 export const DISCOVERY_PACK: DiscoveryCandidate[] = [
   { url: KINGS_CHURCH_ICAL_URL, category: "Faith", label: "King's Church calendar" },

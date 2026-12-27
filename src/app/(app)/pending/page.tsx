@@ -99,7 +99,7 @@ export default async function PendingPage({
               All open dates
             </Chip>
           </form>
-          <div className="filters" role="group" aria-label="Source platform">
+          <FilterDisclosure label="Platforms" summary={filters.platform || "All"}>
             <Chip href={pendingHref(filters, { platform: "" })} current={!filters.platform} pressed={!filters.platform}>
               All platforms
             </Chip>
@@ -113,7 +113,7 @@ export default async function PendingPage({
                 {platform}
               </Chip>
             ))}
-          </div>
+          </FilterDisclosure>
           <FilterDisclosure label="Categories" summary={filters.types.length ? `${filters.types.length} selected` : "All"}>
             <Chip href={pendingHref(filters, { types: [] })} current={filters.types.length === 0}>
               All types

@@ -719,6 +719,51 @@ button.feed-site-button:hover {
 .scrape-run[open] > summary {
   margin-bottom: var(--space-3);
 }
+.scraper-discovery-guide {
+  max-width: 58rem;
+}
+.scraper-discovery-guide > p {
+  margin: var(--space-3) 0;
+}
+.scraper-guide-section {
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+}
+.scraper-guide-section > summary {
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 700;
+}
+.scraper-guide-section[open] > summary {
+  margin-bottom: var(--space-2);
+}
+.scraper-guide-group + .scraper-guide-group {
+  margin-top: var(--space-3);
+}
+.scraper-guide-group h3 {
+  margin: 0 0 var(--space-1);
+  font-size: 0.95rem;
+}
+.scraper-guide-group p,
+.scraper-guide-group ul {
+  margin: 0;
+}
+.scraper-guide-group ul {
+  padding-left: 1.15rem;
+  columns: 2;
+}
+.scraper-guide-hosts {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.15rem;
+  columns: 2;
+}
+@media (max-width: 520px) {
+  .scraper-guide-group ul,
+  .scraper-guide-hosts { columns: 1; }
+}
 .feed-site-list {
   list-style: none;
   margin: 0;

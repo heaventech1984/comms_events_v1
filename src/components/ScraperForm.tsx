@@ -3,7 +3,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SCRAPER_CATEGORIES, type ScraperCategory } from "@/lib/constants";
-import { MEETUP_BIRMINGHAM_FIND_URL, STARTER_PRIORITY_URL } from "@/lib/scraper/allowlist";
+import { STARTER_PRIORITY_URL } from "@/lib/scraper/allowlist";
+import type { MeetupSearchGroup } from "@/lib/scraper/discovery-pack";
 import {
   droppedPriorityUrlMessage,
   runFinishedSummary,
@@ -33,13 +34,20 @@ type Settings = {
 export function ScraperForm({
   settings,
   allowedHosts,
+  builtInFeedCount,
+  discoverySources,
+  meetupSearchGroups,
   notice
 }: {
   settings: Settings;
   allowedHosts: string[];
+  builtInFeedCount: number;
+  discoverySources: { label: string; feeds: string[] }[];
+  meetupSearchGroups: MeetupSearchGroup[];
   notice?: string | null;
 }) {
   const router = useRouter();
+  const uniqueAllowedHosts = [...new Set(allowedHosts.map((host) => host.replace(/^www\./, "")))].sort();
   const savedUrls = settings.priorityUrls.join("\n");
   const [priorityText, setPriorityText] = useState(savedUrls);
   const [message, setMessage] = useState<string | null>(notice ?? null);
@@ -266,25 +274,70 @@ export function ScraperForm({
             </label>
           ))}
         </fieldset>
-        <label>
-          Extra Priority URLs (optional — gap-fillers only)
+        <div className="stack">
+          <label htmlFor="priorityUrls">Extra site feeds (optional)</label>
           <textarea
             className="scraper-priority-urls"
+            id="priorityUrls"
             name="priorityUrls"
             rows={6}
             value={priorityText}
             onChange={(e) => setPriorityText(e.target.value)}
             placeholder={`Leave empty for the Birmingham pack only.\nAdd a missing allowlisted feed here, for example:\n${STARTER_PRIORITY_URL}`}
           />
-          <span className="muted">
-            Run now always fetches the frozen Birmingham discovery pack first (cathedral, Meetup,
-            Allevents, Guild, and more — allowlisted hosts only, not the whole open web). Eventbrite
-            events come from Brave search, not from Eventbrite listing pages. This box is only for
-            extras when a useful site is missing. Pack URLs pasted here are ignored on save. Hosts allowed:{" "}
-            {allowedHosts.join(", ")}. Meetup example: {MEETUP_BIRMINGHAM_FIND_URL}. After a run, Pending shows
-            refreshed place and Event Link when the feed provided them.
-          </span>
-        </label>
+          <p className="muted">These are optional additions. Every standard run checks the built-in Birmingham feeds too.</p>
+          <details className="filter-disclosure scraper-discovery-guide">
+            <summary className="filter-disclosure-summary">
+              <span>What each standard run looks for</span>
+              <span className="filter-disclosure-state">{builtInFeedCount} built-in feeds</span>
+              <span className="filter-disclosure-toggle" aria-hidden="true" />
+            </summary>
+            <p>
+              A standard run starts with {builtInFeedCount} built-in feed URLs and any saved extras. The distance
+              setting can skip feeds for farther places. Feeds can return no events or fail; Recent runs shows which
+              feeds were fetched and what they returned.
+            </p>
+            <details className="scraper-guide-section">
+              <summary>Built-in source list</summary>
+              {discoverySources.map((group) => (
+                <section key={group.label} className="scraper-guide-group">
+                  <h3>{group.label}</h3>
+                  <ul>
+                    {group.feeds.map((feed) => <li key={feed}>{feed}</li>)}
+                  </ul>
+                </section>
+              ))}
+            </details>
+            <details className="scraper-guide-section">
+              <summary>Meetup searches ({meetupSearchGroups.reduce((count, group) => count + group.terms.length, 0)})</summary>
+              <p>Each term is searched separately for Birmingham events.</p>
+              {meetupSearchGroups.map((group) => (
+                <section key={group.label} className="scraper-guide-group">
+                  <h3>{group.label}</h3>
+                  <p>{group.terms.join(", ")}</p>
+                </section>
+              ))}
+            </details>
+            <details className="scraper-guide-section">
+              <summary>Eventbrite search</summary>
+              <p>
+                When enabled, Eventbrite search runs on the selected weekdays. Manual runs include it when “Include
+                Brave search in manual Run now” is checked. Gather checks discovered event pages and sends their
+                results to Pending.
+              </p>
+            </details>
+            <details className="scraper-guide-section">
+              <summary>Rules for extra site feeds</summary>
+              <p>
+                Extra feeds supplement the built-in pack. Use one public HTTPS feed from a supported site per line.
+                URLs already in the built-in pack are removed when settings are saved.
+              </p>
+              <ul className="scraper-guide-hosts">
+                {uniqueAllowedHosts.map((host) => <li key={host}>{host}</li>)}
+              </ul>
+            </details>
+          </details>
+        </div>
         <fieldset className="stack" data-testid="eventbrite-search-settings">
           <legend>Brave Eventbrite search</legend>
           <label className="row">
