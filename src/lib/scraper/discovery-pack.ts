@@ -1,7 +1,6 @@
 import type { ScraperCategory } from "../constants";
 import {
   MAX_PRIORITY_URLS,
-  MEETUP_BIRMINGHAM_FIND_URL,
   KINGS_CHURCH_ICAL_URL,
   GAS_STREET_CALENDAR_URL,
   STARTER_PRIORITY_URL,
@@ -21,6 +20,27 @@ export type DiscoveryCandidate = {
 };
 
 const AE = "https://allevents.in";
+const MU = "https://www.meetup.com/find/";
+
+function meetup(keywords: string, category: ScraperCategory): DiscoveryCandidate {
+  return {
+    url: `${MU}?keywords=${encodeURIComponent(keywords)}&location=gb--Birmingham`,
+    category,
+    label: `Meetup ${category} · ${keywords}`
+  };
+}
+
+const MEETUP_SEARCHES: DiscoveryCandidate[] = [
+  ...[
+    "christian", "church", "prayer", "bible", "bible study", "worship", "gospel", "faith", "jesus",
+    "catholic", "anglican", "baptist", "pentecostal", "evangelical", "sunday service", "youth church",
+    "alpha course", "praise", "fellowship"
+  ].map((term) => meetup(term, "Faith")),
+  ...["networking", "startup", "entrepreneur"].map((term) => meetup(term, "Professional")),
+  ...["professional", "business", "tech"].map((term) => meetup(term, "Professional")),
+  ...["student", "university", "freshers"].map((term) => meetup(term, "Social")),
+  ...["comedy", "music", "yoga", "board games", "hiking", "book club", "football", "ai"].map((term) => meetup(term, "Social"))
+];
 
 export const DISCOVERY_PACK: DiscoveryCandidate[] = [
   { url: KINGS_CHURCH_ICAL_URL, category: "Faith", label: "King's Church calendar" },
@@ -36,6 +56,7 @@ export const DISCOVERY_PACK: DiscoveryCandidate[] = [
   { url: `${AE}/birmingham-uk/religious`, category: "Faith", label: "Allevents Brum religious" },
   { url: `${AE}/solihull/religious`, category: "Faith", label: "Allevents Solihull religious" },
   { url: `${AE}/coventry/religious`, category: "Faith", label: "Allevents Coventry religious" },
+  ...MEETUP_SEARCHES.slice(0, 19),
   // Extra Christian primary (ACNY parish page — keep for when Event nodes appear; Cathedral what’s-on is the working JSON-LD primary).
 
   // —— Student primary (MSL event cards on allowlisted Guild host) ——
@@ -51,15 +72,17 @@ export const DISCOVERY_PACK: DiscoveryCandidate[] = [
   },
 
   // —— Networking ——
+  ...MEETUP_SEARCHES.slice(19, 22),
 
   // —— Professional ——
   { url: `${AE}/birmingham-uk/business`, category: "Professional", label: "Allevents business" },
+  ...MEETUP_SEARCHES.slice(22, 25),
 
   // —— Student ——
   { url: `${AE}/birmingham-uk/education`, category: "Social", label: "Allevents education" },
+  ...MEETUP_SEARCHES.slice(25, 28),
 
   // —— Volume / Meetup / West Midlands ——
-  { url: MEETUP_BIRMINGHAM_FIND_URL, category: "Social", label: "Meetup Birmingham events" },
   { url: `${AE}/birmingham-uk/all`, category: "Social", label: "Allevents Brum all" },
   { url: `${AE}/birmingham-uk/music`, category: "Social", label: "Allevents music" },
   { url: `${AE}/birmingham-uk/this-weekend`, category: "Social", label: "Allevents this weekend" },
@@ -88,9 +111,19 @@ export const DISCOVERY_PACK: DiscoveryCandidate[] = [
     category: "Social",
     label: "Visit Birmingham"
   },
+  ...MEETUP_SEARCHES.slice(28),
 ];
 
 export const DISCOVERY_PACK_URLS = DISCOVERY_PACK.map((row) => row.url);
+
+function isMeetupFindSearchUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return /^\/?find\/?$/.test(url.pathname) && url.hostname.toLowerCase().replace(/^www\./, "") === "meetup.com";
+  } catch {
+    return false;
+  }
+}
 
 /** Allowlist-filtered, capped Priority URL list — install this on empty Settings. */
 export function frozenDiscoveryUrls(): string[] {
@@ -105,7 +138,7 @@ export function mergeDiscoveryWithExtras(extras: string[]): string[] {
   const pack = frozenDiscoveryUrls();
   const seen = new Set(pack.map((u) => u.toLowerCase()));
   const merged = [...pack];
-  for (const url of parsePriorityUrls(extras).urls) {
+  for (const url of parsePriorityUrls(extras).urls.filter((candidate) => !isMeetupFindSearchUrl(candidate))) {
     const key = url.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
@@ -117,5 +150,5 @@ export function mergeDiscoveryWithExtras(extras: string[]): string[] {
 /** Strip frozen-pack URLs so Settings only stores gap-fillers (Guillaume: box is an addition). */
 export function extrasOnlyPriorityUrls(urls: string[]): string[] {
   const pack = new Set(frozenDiscoveryUrls().map((u) => u.toLowerCase()));
-  return parsePriorityUrls(urls).urls.filter((url) => !pack.has(url.toLowerCase()));
+  return parsePriorityUrls(urls).urls.filter((url) => !pack.has(url.toLowerCase()) && !isMeetupFindSearchUrl(url));
 }

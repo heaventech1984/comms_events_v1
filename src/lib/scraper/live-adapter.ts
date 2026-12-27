@@ -75,6 +75,15 @@ function isEventbriteHost(hostname: string): boolean {
   return h === "eventbrite.co.uk" || h === "eventbrite.com";
 }
 
+/** Meetup search feeds historically checked the /find/ path, not its filter query. */
+function robotsTarget(url: URL): URL {
+  const host = url.hostname.toLowerCase().replace(/^www\./, "");
+  if (host === "meetup.com" && /^\/find\/?$/.test(url.pathname) && url.searchParams.has("keywords")) {
+    return new URL(url.pathname, url.origin);
+  }
+  return url;
+}
+
 function retryAfterMs(header: string | null, fallbackMs: number): number {
   if (!header) return fallbackMs;
   const asInt = Number(header);
@@ -256,7 +265,7 @@ export async function fetchLiveEvents(
         sources.push({ url: raw, ok: false, eventCount: 0, error: robots.error });
         continue;
       }
-      if (robots.body && robotsPathDisallowed(robots.body, url)) {
+      if (robots.body && robotsPathDisallowed(robots.body, robotsTarget(url))) {
         sources.push({
           url: raw,
           ok: false,

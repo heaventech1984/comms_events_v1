@@ -147,12 +147,6 @@ export function splitFeedUrls(value: string): string[] {
 
 function standingFeedReason(url: URL): string | null {
   const host = url.hostname.toLowerCase().replace(/^www\./, "");
-  const meetupSearchKeys = new Set([
-    "keywords", "source", "distance", "daterange", "eventtype", "sortfield", "categoryid", "s", "utf8", "location"
-  ]);
-  if (host === "meetup.com" && [...url.searchParams.keys()].some((key) => meetupSearchKeys.has(key.toLowerCase()))) {
-    return "Meetup blocks these query parameters in robots.txt. Use the query-free Birmingham events page.";
-  }
   if (host === "bcusu.com" && url.pathname.replace(/\/+$/, "") === "/eventscalendar") {
     return "The old BCU calendar has no listings. What's On is the feed.";
   }

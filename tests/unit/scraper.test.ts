@@ -39,12 +39,17 @@ describe("new church discovery sources", () => {
     expect(frozenDiscoveryUrls()).toContain(GAS_STREET_CALENDAR_URL);
   });
 
-  it("uses Meetup’s permitted Birmingham path and avoids disallowed search queries", () => {
+  it("restores the selected direct Meetup searches and their query-free path check", () => {
     const meetupRobots = "User-agent: *\nDisallow: /*?keywords=*\nDisallow: /*&keywords=*\nDisallow: /*?location=*\nDisallow: /*&location=*\nDisallow: /*?distance=*\nDisallow: /*&distance=*\n";
     expect(MEETUP_BIRMINGHAM_FIND_URL).toBe("https://www.meetup.com/find/gb--43--birmingham/");
     expect(robotsPathDisallowed(meetupRobots, MEETUP_BIRMINGHAM_FIND_URL)).toBe(false);
     expect(robotsPathDisallowed(meetupRobots, "https://www.meetup.com/find/?keywords=church&location=gb--Birmingham")).toBe(true);
-    expect(frozenDiscoveryUrls().filter((url) => url.includes("meetup.com/find/"))).toEqual([MEETUP_BIRMINGHAM_FIND_URL]);
+    const meetupUrls = frozenDiscoveryUrls().filter((url) => url.includes("meetup.com/find/"));
+    expect(meetupUrls).toHaveLength(36);
+    expect(meetupUrls).toContain("https://www.meetup.com/find/?keywords=christian&location=gb--Birmingham");
+    expect(meetupUrls).toContain("https://www.meetup.com/find/?keywords=entrepreneur&location=gb--Birmingham");
+    expect(meetupUrls).toContain("https://www.meetup.com/find/?keywords=ai&location=gb--Birmingham");
+    expect(meetupUrls.some((url) => /distance=|keywords=$/.test(url))).toBe(false);
   });
 
   it("matches robots rules against query strings while respecting specific allow rules", () => {
@@ -193,15 +198,15 @@ describe("scrapeDecision", () => {
 });
 
 describe("allowlist", () => {
-  it("splits two links written on one line and rejects Meetup search URLs blocked by robots.txt", () => {
+  it("splits two links written on one line and allows selected Meetup search URLs", () => {
     const split = parsePriorityUrls(["https://www.birminghamcathedral.com/whats-on/, https://www.meetup.com/"]);
     expect(split.urls).toEqual([
       "https://www.birminghamcathedral.com/whats-on/",
       "https://www.meetup.com/"
     ]);
     const meetup = parsePriorityUrls(["https://www.meetup.com/find/?keywords=christian&location=gb--Birmingham"]);
-    expect(meetup.urls).toEqual([]);
-    expect(meetup.rejected[0]?.reason).toMatch(/Meetup blocks these query parameters/i);
+    expect(meetup.urls).toEqual(["https://www.meetup.com/find/?keywords=christian&location=gb--Birmingham"]);
+    expect(meetup.rejected).toEqual([]);
   });
 
   it("drops the old BCU calendar and Eventbrite listing pages from the standing feeds", () => {
@@ -664,7 +669,8 @@ describe("live adapter", () => {
     expect(harvest.sources[0]?.error).toMatch(/allowlist/i);
   });
 
-  it("harvests Meetup JSON-LD HTML and tags the category from the host", async () => {
+  it("harvests the restored filtered Meetup feeds while checking their path", async () => {
+    const meetupUrl = "https://www.meetup.com/find/?keywords=christian&location=gb--Birmingham";
     const meetupHtml = `<html><script type="application/ld+json">${JSON.stringify({
       "@type": "Event",
       name: "DevOps Society - The Human API Workshop",
@@ -680,7 +686,7 @@ describe("live adapter", () => {
           ok: true,
           status: 200,
           headers: { get: () => "text/plain" },
-          text: async () => "User-agent: *\nAllow: /\n"
+          text: async () => "User-agent: *\nAllow: /\nDisallow: /*?keywords=*\nDisallow: /*&location=*\n"
         };
       }
       return {
@@ -690,9 +696,9 @@ describe("live adapter", () => {
         text: async () => meetupHtml
       };
     };
-    const harvest = await fetchLiveEvents([MEETUP_BIRMINGHAM_FIND_URL], { fetchFn, pauseMs: 0 });
+    const harvest = await fetchLiveEvents([meetupUrl], { fetchFn, pauseMs: 0 });
     expect(harvest.sources).toEqual([
-      expect.objectContaining({ url: MEETUP_BIRMINGHAM_FIND_URL, ok: true, eventCount: 1 })
+      expect.objectContaining({ url: meetupUrl, ok: true, eventCount: 1 })
     ]);
     expect(harvest.events).toHaveLength(1);
     expect(harvest.events[0].category).toBe("Social");
