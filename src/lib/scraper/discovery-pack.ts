@@ -20,16 +20,7 @@ export type DiscoveryCandidate = {
   label: string;
 };
 
-const MU = "https://www.meetup.com/find/";
 const AE = "https://allevents.in";
-
-function meetup(keywords: string, category: ScraperCategory, label?: string): DiscoveryCandidate {
-  return {
-    url: `${MU}?keywords=${encodeURIComponent(keywords)}&location=gb--Birmingham`,
-    category,
-    label: label ?? `Meetup ${keywords}`
-  };
-}
 
 export const DISCOVERY_PACK: DiscoveryCandidate[] = [
   { url: KINGS_CHURCH_ICAL_URL, category: "Faith", label: "King's Church calendar" },
@@ -45,26 +36,6 @@ export const DISCOVERY_PACK: DiscoveryCandidate[] = [
   { url: `${AE}/birmingham-uk/religious`, category: "Faith", label: "Allevents Brum religious" },
   { url: `${AE}/solihull/religious`, category: "Faith", label: "Allevents Solihull religious" },
   { url: `${AE}/coventry/religious`, category: "Faith", label: "Allevents Coventry religious" },
-  meetup("christian", "Faith"),
-  meetup("church", "Faith"),
-  meetup("prayer", "Faith"),
-  meetup("bible", "Faith"),
-  meetup("bible study", "Faith"),
-  meetup("worship", "Faith"),
-  meetup("worship night", "Faith"),
-  meetup("gospel", "Faith"),
-  meetup("faith", "Faith"),
-  meetup("jesus", "Faith"),
-  meetup("catholic", "Faith"),
-  meetup("anglican", "Faith"),
-  meetup("baptist", "Faith"),
-  meetup("pentecostal", "Faith"),
-  meetup("evangelical", "Faith"),
-  meetup("sunday service", "Faith"),
-  meetup("youth church", "Faith"),
-  meetup("alpha course", "Faith"),
-  meetup("praise", "Faith"),
-  meetup("fellowship", "Faith"),
   // Extra Christian primary (ACNY parish page — keep for when Event nodes appear; Cathedral what’s-on is the working JSON-LD primary).
 
   // —— Student primary (MSL event cards on allowlisted Guild host) ——
@@ -80,33 +51,15 @@ export const DISCOVERY_PACK: DiscoveryCandidate[] = [
   },
 
   // —— Networking ——
-  meetup("networking", "Professional"),
-  meetup("startup", "Professional"),
-  meetup("founders", "Professional"),
-  meetup("coworking", "Professional"),
-  meetup("entrepreneur", "Professional"),
 
   // —— Professional ——
   { url: `${AE}/birmingham-uk/business`, category: "Professional", label: "Allevents business" },
-  meetup("professional", "Professional"),
-  meetup("business", "Professional"),
-  meetup("tech", "Professional"),
-  meetup("marketing", "Professional"),
-  meetup("finance", "Professional"),
 
   // —— Student ——
   { url: `${AE}/birmingham-uk/education`, category: "Social", label: "Allevents education" },
-  meetup("student", "Social"),
-  meetup("university", "Social"),
-  meetup("freshers", "Social"),
 
   // —— Volume / Meetup / West Midlands ——
-  { url: MEETUP_BIRMINGHAM_FIND_URL, category: "Social", label: "Meetup Birmingham find" },
-  {
-    url: `${MU}?source=EVENTS&location=gb--Birmingham&distance=tenMiles`,
-    category: "Social",
-    label: "Meetup 10 miles"
-  },
+  { url: MEETUP_BIRMINGHAM_FIND_URL, category: "Social", label: "Meetup Birmingham events" },
   { url: `${AE}/birmingham-uk/all`, category: "Social", label: "Allevents Brum all" },
   { url: `${AE}/birmingham-uk/music`, category: "Social", label: "Allevents music" },
   { url: `${AE}/birmingham-uk/this-weekend`, category: "Social", label: "Allevents this weekend" },
@@ -135,18 +88,6 @@ export const DISCOVERY_PACK: DiscoveryCandidate[] = [
     category: "Social",
     label: "Visit Birmingham"
   },
-  meetup("comedy", "Social"),
-  meetup("music", "Social"),
-  meetup("yoga", "Social"),
-  meetup("board games", "Social"),
-  meetup("hiking", "Social"),
-  meetup("book club", "Social"),
-  meetup("singles", "Social"),
-  meetup("dance", "Social"),
-  meetup("football", "Social"),
-  meetup("parents", "Social"),
-  meetup("lgbt", "Social"),
-  meetup("ai", "Social")
 ];
 
 export const DISCOVERY_PACK_URLS = DISCOVERY_PACK.map((row) => row.url);

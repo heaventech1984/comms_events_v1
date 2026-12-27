@@ -39,6 +39,14 @@ describe("new church discovery sources", () => {
     expect(frozenDiscoveryUrls()).toContain(GAS_STREET_CALENDAR_URL);
   });
 
+  it("uses Meetup’s permitted Birmingham path and avoids disallowed search queries", () => {
+    const meetupRobots = "User-agent: *\nDisallow: /*?keywords=*\nDisallow: /*&keywords=*\nDisallow: /*?location=*\nDisallow: /*&location=*\nDisallow: /*?distance=*\nDisallow: /*&distance=*\n";
+    expect(MEETUP_BIRMINGHAM_FIND_URL).toBe("https://www.meetup.com/find/gb--43--birmingham/");
+    expect(robotsPathDisallowed(meetupRobots, MEETUP_BIRMINGHAM_FIND_URL)).toBe(false);
+    expect(robotsPathDisallowed(meetupRobots, "https://www.meetup.com/find/?keywords=church&location=gb--Birmingham")).toBe(true);
+    expect(frozenDiscoveryUrls().filter((url) => url.includes("meetup.com/find/"))).toEqual([MEETUP_BIRMINGHAM_FIND_URL]);
+  });
+
   it("matches robots rules against query strings while respecting specific allow rules", () => {
     const robots = "User-agent: *\nDisallow: /*?format=ical\nDisallow: /ical/\nAllow: /ical/*.ics*\n";
     expect(robotsPathDisallowed(robots, "https://gasstreet.church/fullcalendar/carols?format=ical")).toBe(true);
@@ -185,14 +193,15 @@ describe("scrapeDecision", () => {
 });
 
 describe("allowlist", () => {
-  it("splits two links written on one line and keeps a single Meetup search", () => {
+  it("splits two links written on one line and rejects Meetup search URLs blocked by robots.txt", () => {
     const split = parsePriorityUrls(["https://www.birminghamcathedral.com/whats-on/, https://www.meetup.com/"]);
     expect(split.urls).toEqual([
       "https://www.birminghamcathedral.com/whats-on/",
       "https://www.meetup.com/"
     ]);
     const meetup = parsePriorityUrls(["https://www.meetup.com/find/?keywords=christian&location=gb--Birmingham"]);
-    expect(meetup.urls).toEqual(["https://www.meetup.com/find/?keywords=christian&location=gb--Birmingham"]);
+    expect(meetup.urls).toEqual([]);
+    expect(meetup.rejected[0]?.reason).toMatch(/Meetup blocks these query parameters/i);
   });
 
   it("drops the old BCU calendar and Eventbrite listing pages from the standing feeds", () => {

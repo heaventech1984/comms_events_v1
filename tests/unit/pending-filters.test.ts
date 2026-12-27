@@ -93,22 +93,26 @@ describe("pending filters", () => {
 describe("discovery merge", () => {
   it("keeps the frozen pack first and appends unknown extras", () => {
     const pack = frozenDiscoveryUrls();
+    const blockedMeetupSearch = "https://www.meetup.com/find/?location=gb--Birmingham&distance=tenMiles";
     const merged = mergeDiscoveryWithExtras([
       STARTER_PRIORITY_URL,
-      "https://www.meetup.com/find/?location=gb--Birmingham&distance=tenMiles"
+      blockedMeetupSearch,
+      "https://www.meetup.com/birmingham-tech-network/events/315465808/"
     ]);
     expect(merged[0]).toBe(pack[0]);
     expect(merged.length).toBeGreaterThanOrEqual(pack.length);
     expect(merged.filter((u) => u === STARTER_PRIORITY_URL)).toHaveLength(1);
+    expect(merged).not.toContain(blockedMeetupSearch);
+    expect(merged).toContain("https://www.meetup.com/birmingham-tech-network/events/315465808/");
   });
 
   it("strips pack URLs so the Priority box only keeps gap-fillers", () => {
     const extras = extrasOnlyPriorityUrls([
       STARTER_PRIORITY_URL,
-      "https://www.meetup.com/find/?keywords=unique-gap&location=gb--Birmingham"
+      "https://www.meetup.com/birmingham-tech-network/events/315465808/"
     ]);
     expect(extras).not.toContain(STARTER_PRIORITY_URL);
-    expect(extras.some((u) => u.includes("unique-gap"))).toBe(true);
+    expect(extras).toContain("https://www.meetup.com/birmingham-tech-network/events/315465808/");
   });
 });
 

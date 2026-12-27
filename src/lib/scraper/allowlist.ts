@@ -55,8 +55,8 @@ export const ALLOWED_HOSTS = new Set([
 /** A page we have checked: https, on the allowlist, and it returns real events. */
 export const STARTER_PRIORITY_URL = "https://www.birminghamcathedral.com/whats-on/";
 
-/** Meetup find page with Birmingham in the location — JSON-LD events, not the bare homepage. */
-export const MEETUP_BIRMINGHAM_FIND_URL = "https://www.meetup.com/find/?location=gb--Birmingham";
+/** Query-free Birmingham events page; Meetup robots.txt blocks location and keyword query URLs. */
+export const MEETUP_BIRMINGHAM_FIND_URL = "https://www.meetup.com/find/gb--43--birmingham/";
 /** Public ChurchSuite iCal embed verified as accessible and permitted by robots.txt. */
 export const KINGS_CHURCH_ICAL_URL = "https://kingschurchbirmingham.churchsuite.com/ical/embed.ics";
 /** Public Gas Street calendar index; individual event pages are discovered with a small cap. */
@@ -147,6 +147,12 @@ export function splitFeedUrls(value: string): string[] {
 
 function standingFeedReason(url: URL): string | null {
   const host = url.hostname.toLowerCase().replace(/^www\./, "");
+  const meetupSearchKeys = new Set([
+    "keywords", "source", "distance", "daterange", "eventtype", "sortfield", "categoryid", "s", "utf8", "location"
+  ]);
+  if (host === "meetup.com" && [...url.searchParams.keys()].some((key) => meetupSearchKeys.has(key.toLowerCase()))) {
+    return "Meetup blocks these query parameters in robots.txt. Use the query-free Birmingham events page.";
+  }
   if (host === "bcusu.com" && url.pathname.replace(/\/+$/, "") === "/eventscalendar") {
     return "The old BCU calendar has no listings. What's On is the feed.";
   }
